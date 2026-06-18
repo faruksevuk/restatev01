@@ -1,0 +1,11 @@
+{
+  "home": {
+    "title": "Premium Gayrimenkul",
+    "subtitle": "İstanbul ve Antalya'da seçkin mülkler.",
+    "glyphTest": "Türkçe karakterler: ı İ ş Ş ğ Ğ ç Ç ö Ö ü Ü",
+    "rtlNote": "Bu düzen soldan sağa akar."
+  },
+  "localeSwitcher": {
+    "label": "Dil"
+  }
+}

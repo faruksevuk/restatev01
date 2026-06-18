@@ -1,0 +1,11 @@
+{
+  "home": {
+    "title": "Premium Real Estate",
+    "subtitle": "Distinctive properties across Istanbul and Antalya.",
+    "glyphTest": "Turkish characters: ı İ ş Ş ğ Ğ ç Ç ö Ö ü Ü",
+    "rtlNote": "This layout flows left-to-right."
+  },
+  "localeSwitcher": {
+    "label": "Language"
+  }
+}
