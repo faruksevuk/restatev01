@@ -1,6 +1,6 @@
 import { getAdminListings } from "@/lib/admin";
 import { Badge, MockBadge } from "@/components/admin/ui";
-import { formatPrice } from "@/lib/format";
+import { PriceTag } from "@/components/PriceTag";
 
 export default async function AdminListingsPage() {
   const listings = await getAdminListings();
@@ -40,7 +40,9 @@ export default async function AdminListingsPage() {
                   {l.transaction_type}
                 </td>
                 <td className="hidden px-4 py-3 text-muted sm:table-cell">{l.city}</td>
-                <td className="px-4 py-3">{formatPrice(l.price, l.currency, "en")}</td>
+                <td className="px-4 py-3">
+                  <PriceTag usd={l.price} locale="en" />
+                </td>
                 <td className="px-4 py-3">
                   <Badge value={l.status} />
                 </td>

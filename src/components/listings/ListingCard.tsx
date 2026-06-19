@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { formatPrice, formatArea } from "@/lib/format";
+import { formatArea } from "@/lib/format";
+import { PriceTag } from "@/components/PriceTag";
 import type { Listing } from "@/lib/listings";
 
 export async function ListingCard({
@@ -23,16 +24,14 @@ export async function ListingCard({
     sale: t("transaction.sale"),
     rent: t("transaction.rent"),
   };
-
   const isRent = listing.transaction_type === "rent";
-  const price = formatPrice(listing.price, listing.currency, locale);
 
   return (
     <Link href={`/listings/${listing.slug}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden rounded-sm border border-border bg-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={listing.cover_image ?? "/demo/listing-1.svg"}
+          src={listing.cover_image ?? "/demo/listing-1.jpg"}
           alt={listing.title ?? ""}
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           loading="lazy"
@@ -54,12 +53,11 @@ export async function ListingCard({
         <h3 className="font-display text-[1.7rem] leading-tight transition-colors group-hover:text-accent">
           {listing.title}
         </h3>
-        <p className="text-lg text-accent">
-          {price}
-          {isRent ? (
-            <span className="text-sm text-muted"> {t("transaction.perMonth")}</span>
-          ) : null}
-        </p>
+        <PriceTag
+          usd={listing.price}
+          locale={locale}
+          perMonth={isRent ? t("transaction.perMonth") : null}
+        />
         {(listing.bedrooms != null || listing.area_m2 != null) && (
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-sm text-muted">
             {listing.bedrooms != null && (

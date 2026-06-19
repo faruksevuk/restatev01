@@ -13,6 +13,7 @@ import { LeadForm } from "@/components/forms/LeadForm";
 import { NeighborhoodFlyover } from "@/components/maps/NeighborhoodFlyover";
 import { NeighborhoodMap2D } from "@/components/maps/NeighborhoodMap2D";
 import { TourLauncher } from "@/components/tour/TourLauncher";
+import { PriceTag } from "@/components/PriceTag";
 import type { Metadata } from "next";
 import { alternates, SITE_URL } from "@/lib/seo";
 
@@ -160,7 +161,7 @@ export default async function ListingDetail({
         <div className="overflow-hidden rounded-sm border border-border sm:row-span-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={media[0]?.url ?? listing.cover_image ?? "/demo/listing-1.svg"}
+            src={media[0]?.url ?? listing.cover_image ?? "/demo/listing-1.jpg"}
             alt={listing.title ?? ""}
             className="aspect-[4/3] h-full w-full object-cover"
           />
@@ -187,12 +188,12 @@ export default async function ListingDetail({
           <h1 className="mt-3 text-4xl sm:text-5xl">{listing.title}</h1>
           <p className="mt-2 text-muted">{listing.city}</p>
         </div>
-        <p className="font-display text-3xl text-accent">
-          {price}
-          {isRent ? (
-            <span className="text-lg text-muted"> {t("transaction.perMonth")}</span>
-          ) : null}
-        </p>
+        <PriceTag
+          usd={listing.price}
+          locale={locale}
+          perMonth={isRent ? t("transaction.perMonth") : null}
+          size="lg"
+        />
       </div>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">

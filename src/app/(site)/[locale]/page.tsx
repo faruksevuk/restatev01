@@ -72,7 +72,7 @@ export default async function Home({
         </div>
         <div className="relative aspect-[5/6] overflow-hidden rounded-sm border border-border bg-card lg:aspect-[4/5]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/demo/hero.svg" alt="" className="h-full w-full object-cover" />
+          <img src="/demo/hero.jpg" alt="" className="h-full w-full object-cover" />
         </div>
       </section>
 
