@@ -14,6 +14,7 @@ import { NeighborhoodFlyover } from "@/components/maps/NeighborhoodFlyover";
 import { NeighborhoodMap2D } from "@/components/maps/NeighborhoodMap2D";
 import { TourLauncher } from "@/components/tour/TourLauncher";
 import { PriceTag } from "@/components/PriceTag";
+import { Gallery } from "@/components/Gallery";
 import type { Metadata } from "next";
 import { alternates, SITE_URL } from "@/lib/seo";
 
@@ -107,6 +108,11 @@ export default async function ListingDetail({
     ? (features.amenities as string[])
     : [];
   const price = formatPrice(listing.price, listing.currency, locale);
+  const galleryImages = media
+    .filter((m) => m.type === "image" && m.url)
+    .map((m) => m.url as string);
+  if (galleryImages.length === 0 && listing.cover_image)
+    galleryImages.push(listing.cover_image);
   const waHref = agent?.whatsapp
     ? `https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(`${listing.title} — ${price}`)}`
     : "#";
@@ -157,25 +163,8 @@ export default async function ListingDetail({
         ← {t("detail.back")}
       </Link>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="overflow-hidden rounded-sm border border-border sm:row-span-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={media[0]?.url ?? listing.cover_image ?? "/demo/listing-1.jpg"}
-            alt={listing.title ?? ""}
-            className="aspect-[4/3] h-full w-full object-cover"
-          />
-        </div>
-        {media.slice(1, 3).map((m) => (
-          <div key={m.id} className="overflow-hidden rounded-sm border border-border">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={m.url ?? ""}
-              alt=""
-              className="aspect-[4/3] w-full object-cover"
-            />
-          </div>
-        ))}
+      <div className="mt-6">
+        <Gallery images={galleryImages} />
       </div>
 
       <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
@@ -264,10 +253,19 @@ export default async function ListingDetail({
               ) : (
                 <Module title={t("detail.tour")} note={t("detail.tourSoon")} />
               )}
-              <Module
-                title={t("detail.floorplan")}
-                note={t("detail.floorplanSoon")}
-              />
+              {listing.floorplan_url ? (
+                <div>
+                  <h2 className="text-3xl">{t("detail.floorplan")}</h2>
+                  <div className="mt-3">
+                    <Gallery images={[listing.floorplan_url]} contain />
+                  </div>
+                </div>
+              ) : (
+                <Module
+                  title={t("detail.floorplan")}
+                  note={t("detail.floorplanSoon")}
+                />
+              )}
             </section>
           )}
 

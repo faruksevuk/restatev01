@@ -19,6 +19,7 @@ export type Listing = {
   cover_image: string | null;
   splat_status: string;
   splat_url: string | null;
+  floorplan_url: string | null;
   title: string | null;
   description: string | null;
   neighborhood_blurb: string | null;
@@ -50,7 +51,7 @@ export async function getPublishedListings(locale: string): Promise<Listing[]> {
     select l.id, l.slug, l.status, l.transaction_type, l.property_type, l.city,
            l.price::float8 as price, l.currency, l.bedrooms, l.bathrooms,
            l.area_m2::float8 as area_m2, l.lat, l.lng, l.features, l.cover_image,
-           l.splat_status, l.splat_url,
+           l.splat_status, l.splat_url, l.floorplan_url,
            coalesce(t.title, td.title) as title,
            coalesce(t.description, td.description) as description,
            coalesce(t.neighborhood_blurb, td.neighborhood_blurb) as neighborhood_blurb
@@ -71,7 +72,7 @@ export async function getListingBySlug(
     select l.id, l.slug, l.status, l.transaction_type, l.property_type, l.city,
            l.price::float8 as price, l.currency, l.bedrooms, l.bathrooms,
            l.area_m2::float8 as area_m2, l.lat, l.lng, l.features, l.cover_image,
-           l.splat_status, l.splat_url,
+           l.splat_status, l.splat_url, l.floorplan_url,
            coalesce(t.title, td.title) as title,
            coalesce(t.description, td.description) as description,
            coalesce(t.neighborhood_blurb, td.neighborhood_blurb) as neighborhood_blurb
