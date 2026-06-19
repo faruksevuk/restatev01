@@ -85,7 +85,7 @@ D:\repos\mehmetvefa\
 ├─ BUILD-PLAN.md   COSTS.md
 ├─ package.json   pnpm-lock.yaml   pnpm-workspace.yaml
 ├─ next.config.ts   postcss.config.mjs   eslint.config.mjs   .prettierrc   tsconfig.json
-├─ .env.local                     ← gitignored; DATABASE_URL(+_UNPOOLED), S3_*, ADMIN_*
+├─ .env.local                     ← gitignored; DATABASE_URL(+_UNPOOLED), S3_*, ADMIN_*, DEEPL_API_KEY?(falls back to free MyMemory)
 ├─ messages/{tr,en,ar,ru}.json    ← UI strings only
 ├─ migrations/
 │  ├─ 0001_init_schema.sql        ← 6 tables + enums

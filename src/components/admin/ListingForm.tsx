@@ -1,7 +1,9 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { SubmitButton } from "@/components/admin/ActionButton";
+import { translateListingContent } from "@/app/(admin)/admin/(protected)/listings/translate-actions";
 import type { EditableListing } from "@/lib/admin";
 
 const LOCALES: [string, string][] = [
@@ -10,12 +12,17 @@ const LOCALES: [string, string][] = [
   ["ar", "العربية"],
   ["ru", "Русский"],
 ];
+const LOCALE_NAME = Object.fromEntries(LOCALES) as Record<string, string>;
+const RTL = new Set(["ar"]);
 const STATUSES = ["draft", "published", "sold", "reserved"];
 const TYPES = ["apartment", "villa", "land", "commercial", "building", "office"];
 
 const field =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-accent focus:outline-none";
 const label = "mb-1 block text-xs uppercase tracking-wide text-muted";
+
+type Fields = { title: string; description: string; neighborhood: string };
+type Content = Record<string, Fields>;
 
 export function ListingForm({
   action,
@@ -25,6 +32,70 @@ export function ListingForm({
   listing?: EditableListing;
 }) {
   const l = listing;
+  const [primary, setPrimary] = useState("tr");
+  const [showOthers, setShowOthers] = useState(false);
+  const [translating, startTranslate] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
+  const [content, setContent] = useState<Content>(() => {
+    const init: Content = {};
+    for (const [loc] of LOCALES) {
+      const tr = l?.translations?.[loc];
+      init[loc] = {
+        title: tr?.title ?? "",
+        description: tr?.description ?? "",
+        neighborhood: tr?.neighborhood_blurb ?? "",
+      };
+    }
+    return init;
+  });
+
+  const set = (loc: string, key: keyof Fields, val: string) =>
+    setContent((c) => ({ ...c, [loc]: { ...c[loc], [key]: val } }));
+
+  const p = content[primary];
+  const primaryEmpty = !p.title.trim() && !p.description.trim() && !p.neighborhood.trim();
+
+  function autoTranslate() {
+    setErr(null);
+    startTranslate(async () => {
+      try {
+        const res = await translateListingContent({ source: primary, ...content[primary] });
+        setContent((c) => ({ ...c, ...res }));
+        setShowOthers(true);
+      } catch {
+        setErr("Translation failed — please try again or fill the languages manually.");
+      }
+    });
+  }
+
+  const others = LOCALES.filter(([loc]) => loc !== primary);
+
+  // A plain render function (NOT a nested component) so the inputs are not
+  // remounted on every keystroke — that would drop focus from controlled fields.
+  const renderFields = (loc: string) => (
+    <div className="flex flex-col gap-3" dir={RTL.has(loc) ? "rtl" : "ltr"}>
+      <input
+        value={content[loc].title}
+        onChange={(e) => set(loc, "title", e.target.value)}
+        placeholder="Title"
+        className={field}
+      />
+      <textarea
+        value={content[loc].description}
+        onChange={(e) => set(loc, "description", e.target.value)}
+        placeholder="Description"
+        rows={3}
+        className={field}
+      />
+      <input
+        value={content[loc].neighborhood}
+        onChange={(e) => set(loc, "neighborhood", e.target.value)}
+        placeholder="Neighborhood"
+        className={field}
+      />
+    </div>
+  );
+
   return (
     <form action={action} className="flex flex-col gap-8">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,21 +156,87 @@ export function ListingForm({
         </div>
       </div>
 
-      <div className="flex flex-col gap-5">
-        <p className="text-sm text-muted">Content by language</p>
-        {LOCALES.map(([loc, name]) => {
-          const tr = l?.translations?.[loc];
-          return (
-            <fieldset key={loc} className="rounded-xl border border-border p-4">
-              <legend className="px-2 text-sm text-accent">{name}</legend>
-              <div className="flex flex-col gap-3">
-                <input name={`title_${loc}`} defaultValue={tr?.title ?? ""} placeholder="Title" className={field} />
-                <textarea name={`description_${loc}`} defaultValue={tr?.description ?? ""} placeholder="Description" rows={2} className={field} />
-                <input name={`neighborhood_${loc}`} defaultValue={tr?.neighborhood_blurb ?? ""} placeholder="Neighborhood" className={field} />
-              </div>
-            </fieldset>
-          );
-        })}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">Content</p>
+            <p className="text-xs text-muted">
+              Write in one language, then auto-translate the rest.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-muted">Writing in</label>
+            <select
+              value={primary}
+              onChange={(e) => setPrimary(e.target.value)}
+              className="rounded-md border border-border bg-background px-2 py-2 text-sm focus:border-accent focus:outline-none"
+            >
+              {LOCALES.map(([loc, name]) => (
+                <option key={loc} value={loc}>{name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={autoTranslate}
+              disabled={translating || primaryEmpty}
+              className="rounded-lg border border-accent px-3 py-2 text-xs font-medium text-accent transition hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {translating ? "Translating…" : "Auto-translate ✨"}
+            </button>
+          </div>
+        </div>
+        {err && <p className="text-xs text-rose-600">{err}</p>}
+
+        <fieldset className="rounded-xl border border-accent/40 bg-accent/[0.03] p-4">
+          <legend className="px-2 text-sm text-accent">
+            {LOCALE_NAME[primary]} · primary
+          </legend>
+          {renderFields(primary)}
+        </fieldset>
+
+        <div className="overflow-hidden rounded-xl border border-border">
+          <button
+            type="button"
+            onClick={() => setShowOthers((s) => !s)}
+            className="flex w-full items-center justify-between px-4 py-3 text-sm transition hover:bg-card"
+          >
+            <span>
+              Other languages <span className="text-muted">({others.length})</span>
+            </span>
+            <span className="text-xs text-muted">{showOthers ? "Hide ▲" : "Show ▼"}</span>
+          </button>
+          {showOthers && (
+            <div className="flex flex-col gap-4 border-t border-border p-4">
+              {others.map(([loc, name]) => (
+                <fieldset key={loc} className="rounded-lg border border-border p-3">
+                  <legend className="px-2 text-xs text-muted">{name}</legend>
+                  {renderFields(loc)}
+                </fieldset>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Always-present hidden inputs so every locale submits even when the
+            "other languages" panel is collapsed (and so visible inputs stay
+            name-free, avoiding duplicate form fields). */}
+        {LOCALES.map(([loc]) => (
+          <div key={loc} hidden aria-hidden>
+            <input type="hidden" name={`title_${loc}`} value={content[loc].title} readOnly />
+            <input
+              type="hidden"
+              name={`description_${loc}`}
+              value={content[loc].description}
+              readOnly
+            />
+            <input
+              type="hidden"
+              name={`neighborhood_${loc}`}
+              value={content[loc].neighborhood}
+              readOnly
+            />
+          </div>
+        ))}
       </div>
 
       <div className="flex items-center gap-4">
