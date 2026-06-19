@@ -1,11 +1,87 @@
 {
+  "nav": { "listings": "Portföy", "about": "Hakkında", "contact": "İletişim" },
   "home": {
-    "title": "Premium Gayrimenkul",
-    "subtitle": "İstanbul ve Antalya'da seçkin mülkler.",
-    "glyphTest": "Türkçe karakterler: ı İ ş Ş ğ Ğ ç Ç ö Ö ü Ü",
-    "rtlNote": "Bu düzen soldan sağa akar."
+    "heroKicker": "ULUSLARARASI GAYRİMENKUL",
+    "heroTitle": "İstanbul ve Antalya'da ayrıcalıklı mülkler",
+    "heroSubtitle": "Körfez, Rusya ve dünya genelindeki yatırımcılar için seçkin konutlar ve yatırım fırsatları.",
+    "ctaListings": "Portföyü Gör",
+    "ctaContact": "İletişime Geç",
+    "featuredKicker": "ÖNE ÇIKANLAR",
+    "featuredTitle": "Seçilmiş mülkler",
+    "valueProps": {
+      "tours": {
+        "title": "Sürükleyici 3D turlar",
+        "desc": "Telefonla yakalanan gerçek mekânlarda gezin — fotoğraf değil, içinde yürünen bir deneyim."
+      },
+      "flyover": {
+        "title": "Kuşbakışı uçuş",
+        "desc": "Konum sabitlenir, mülkün gerçek çevresi sinematik bir yörüngede otomatik canlanır."
+      },
+      "languages": {
+        "title": "Dört dil, tam RTL",
+        "desc": "Türkçe, İngilizce, Arapça (sağdan sola) ve Rusça — her kitleye kendi dilinde."
+      }
+    },
+    "aboutTitle": "Mülkünüzü dünyaya açın",
+    "aboutBody": "Uluslararası alıcılarla doğru mülkü buluşturan kişisel bir danışmanlık."
   },
-  "localeSwitcher": {
-    "label": "Dil"
-  }
+  "listings": {
+    "kicker": "PORTFÖY",
+    "title": "Mülkler",
+    "subtitle": "Satılık ve kiralık seçkin mülkleri keşfedin.",
+    "count": "{count} mülk",
+    "empty": "Bu filtrelere uygun mülk bulunamadı.",
+    "filters": {
+      "type": "Tür",
+      "transaction": "İşlem",
+      "allTypes": "Tüm türler",
+      "allTransactions": "Satılık ve kiralık",
+      "reset": "Temizle"
+    }
+  },
+  "propertyType": {
+    "apartment": "Daire",
+    "villa": "Villa",
+    "land": "Arsa",
+    "commercial": "Ticari",
+    "building": "Bina",
+    "office": "Ofis"
+  },
+  "transaction": { "sale": "Satılık", "rent": "Kiralık", "perMonth": "/ ay" },
+  "card": { "bed": "yatak odası", "bath": "banyo", "area": "alan" },
+  "detail": {
+    "back": "Portföye dön",
+    "overview": "Genel bakış",
+    "area": "Alan",
+    "plotArea": "Parsel alanı",
+    "zoning": "İmar",
+    "frontage": "Cephe",
+    "amenities": "Özellikler",
+    "flyover": "Kuşbakışı uçuş",
+    "flyoverSoon": "Konumdan otomatik oluşur — bir sonraki adımda canlanacak.",
+    "tour": "3D tur",
+    "tourSoon": "Sürükleyici tarama yakında eklenecek.",
+    "tourReady": "Sürükleyici 3D tur hazır.",
+    "floorplan": "Kat planı",
+    "floorplanSoon": "Taramadan üretilen kat planı yakında.",
+    "neighborhood": "Çevre",
+    "whatsapp": "WhatsApp'tan yaz",
+    "requestViewing": "Randevu iste",
+    "consultation": "Danışmanlık al",
+    "formMockNote": "Formlar bir sonraki adımda bağlanacak; WhatsApp şimdiden çalışıyor."
+  },
+  "about": { "kicker": "DANIŞMAN", "title": "Mehmet Vefa", "contactCta": "İletişime geç" },
+  "contact": {
+    "title": "İletişim",
+    "subtitle": "En hızlı yanıt için WhatsApp.",
+    "whatsapp": "WhatsApp",
+    "call": "Telefon",
+    "email": "E-posta",
+    "formNote": "İletişim formu bir sonraki adımda bağlanacak."
+  },
+  "footer": {
+    "tagline": "Uluslararası lüks gayrimenkul danışmanlığı.",
+    "rights": "Tüm hakları saklıdır."
+  },
+  "localeSwitcher": { "label": "Dil" }
 }

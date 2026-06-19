@@ -1,0 +1,52 @@
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { routing } from "@/i18n/routing";
+import { getPublishedListings } from "@/lib/listings";
+import { ListingCard } from "@/components/listings/ListingCard";
+import { FilterBar } from "@/components/listings/FilterBar";
+
+export default async function ListingsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ type?: string; txn?: string }>;
+}) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+  const { type, txn } = await searchParams;
+  const t = await getTranslations();
+
+  let listings = await getPublishedListings(locale);
+  if (type) listings = listings.filter((l) => l.property_type === type);
+  if (txn) listings = listings.filter((l) => l.transaction_type === txn);
+
+  return (
+    <div className="mx-auto max-w-6xl px-6 py-14">
+      <p className="text-sm uppercase tracking-[0.3em] text-accent">
+        {t("listings.kicker")}
+      </p>
+      <h1 className="mt-2 text-4xl sm:text-5xl">{t("listings.title")}</h1>
+      <p className="mt-3 max-w-xl text-muted">{t("listings.subtitle")}</p>
+
+      <div className="mt-8 flex flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-center sm:justify-between">
+        <FilterBar />
+        <p className="text-sm text-muted">
+          {t("listings.count", { count: listings.length })}
+        </p>
+      </div>
+
+      {listings.length === 0 ? (
+        <p className="py-24 text-center text-muted">{t("listings.empty")}</p>
+      ) : (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {listings.map((l) => (
+            <ListingCard key={l.id} listing={l} locale={locale} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

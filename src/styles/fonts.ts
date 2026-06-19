@@ -1,6 +1,10 @@
-import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
+import {
+  IBM_Plex_Sans,
+  IBM_Plex_Sans_Arabic,
+  Cormorant_Garamond,
+} from "next/font/google";
 
-// Latin + latin-ext (carries Turkish ı İ ş Ş ğ Ğ ç ö ü) + Cyrillic (ru). One face for tr/en/ru.
+// Body: Latin + latin-ext (Turkish ı İ ş Ş ğ Ğ ç ö ü) + Cyrillic (ru). tr/en/ru.
 export const plexSans = IBM_Plex_Sans({
   subsets: ["latin", "latin-ext", "cyrillic"],
   weight: ["400", "500", "600", "700"],
@@ -8,8 +12,15 @@ export const plexSans = IBM_Plex_Sans({
   display: "swap",
 });
 
-// Dedicated Arabic face — its CSS variable is only applied on the `ar` locale,
-// so next/font preloads it solely on /ar routes.
+// Display serif for headings (calm-luxury). Latin/Cyrillic; Arabic falls back to the Arabic face.
+export const cormorant = Cormorant_Garamond({
+  subsets: ["latin", "latin-ext", "cyrillic"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+// Dedicated Arabic face — applied only on the `ar` locale (preloads only on /ar).
 export const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],

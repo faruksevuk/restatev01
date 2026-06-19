@@ -1,11 +1,87 @@
 {
+  "nav": { "listings": "Listings", "about": "About", "contact": "Contact" },
   "home": {
-    "title": "Premium Real Estate",
-    "subtitle": "Distinctive properties across Istanbul and Antalya.",
-    "glyphTest": "Turkish characters: ı İ ş Ş ğ Ğ ç Ç ö Ö ü Ü",
-    "rtlNote": "This layout flows left-to-right."
+    "heroKicker": "INTERNATIONAL REAL ESTATE",
+    "heroTitle": "Exceptional property in Istanbul and Antalya",
+    "heroSubtitle": "Distinctive homes and investment opportunities for buyers from the Gulf, Russia and across the world.",
+    "ctaListings": "View Listings",
+    "ctaContact": "Get in Touch",
+    "featuredKicker": "FEATURED",
+    "featuredTitle": "Selected properties",
+    "valueProps": {
+      "tours": {
+        "title": "Immersive 3D tours",
+        "desc": "Walk through real spaces captured on a phone — not a photo grid, a place you move through."
+      },
+      "flyover": {
+        "title": "Bird's-eye flyover",
+        "desc": "Pin the location and the property's real surroundings come alive in a cinematic orbit, automatically."
+      },
+      "languages": {
+        "title": "Four languages, full RTL",
+        "desc": "Turkish, English, Arabic (right-to-left) and Russian — every audience in its own language."
+      }
+    },
+    "aboutTitle": "Bring your property to the world",
+    "aboutBody": "Personal consultancy that pairs international buyers with the right property."
   },
-  "localeSwitcher": {
-    "label": "Language"
-  }
+  "listings": {
+    "kicker": "PORTFOLIO",
+    "title": "Properties",
+    "subtitle": "Explore distinctive properties for sale and for rent.",
+    "count": "{count} properties",
+    "empty": "No properties match these filters.",
+    "filters": {
+      "type": "Type",
+      "transaction": "Transaction",
+      "allTypes": "All types",
+      "allTransactions": "Sale & rent",
+      "reset": "Clear"
+    }
+  },
+  "propertyType": {
+    "apartment": "Apartment",
+    "villa": "Villa",
+    "land": "Land",
+    "commercial": "Commercial",
+    "building": "Building",
+    "office": "Office"
+  },
+  "transaction": { "sale": "For sale", "rent": "For rent", "perMonth": "/ mo" },
+  "card": { "bed": "bed", "bath": "bath", "area": "area" },
+  "detail": {
+    "back": "Back to listings",
+    "overview": "Overview",
+    "area": "Area",
+    "plotArea": "Plot area",
+    "zoning": "Zoning",
+    "frontage": "Frontage",
+    "amenities": "Amenities",
+    "flyover": "Bird's-eye flyover",
+    "flyoverSoon": "Auto-generated from the location — comes alive in the next step.",
+    "tour": "3D tour",
+    "tourSoon": "Immersive scan coming soon.",
+    "tourReady": "Immersive 3D tour ready.",
+    "floorplan": "Floor plan",
+    "floorplanSoon": "Scan-derived floor plan coming soon.",
+    "neighborhood": "Neighborhood",
+    "whatsapp": "Message on WhatsApp",
+    "requestViewing": "Request a viewing",
+    "consultation": "Book a consultation",
+    "formMockNote": "Forms are wired in the next step; WhatsApp already works."
+  },
+  "about": { "kicker": "CONSULTANT", "title": "Mehmet Vefa", "contactCta": "Get in touch" },
+  "contact": {
+    "title": "Contact",
+    "subtitle": "WhatsApp for the fastest reply.",
+    "whatsapp": "WhatsApp",
+    "call": "Phone",
+    "email": "Email",
+    "formNote": "A contact form is wired in the next step."
+  },
+  "footer": {
+    "tagline": "International luxury property consultancy.",
+    "rights": "All rights reserved."
+  },
+  "localeSwitcher": { "label": "Language" }
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { plexSans } from "@/styles/fonts";
+import { plexSans, cormorant } from "@/styles/fonts";
 import "../../globals.css";
 
 // Admin is locale-independent (top-level /admin) with its own root <html>,
@@ -15,7 +15,11 @@ export default function AdminRootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" dir="ltr" className={`${plexSans.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      dir="ltr"
+      className={`${plexSans.variable} ${cormorant.variable} h-full antialiased`}
+    >
       <body className="min-h-full">{children}</body>
     </html>
   );

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
-import { plexSans, plexArabic } from "@/styles/fonts";
+import { plexSans, plexArabic, cormorant } from "@/styles/fonts";
+import { Header } from "@/components/site/Header";
+import { Footer } from "@/components/site/Footer";
 import "../../globals.css";
 
 export function generateStaticParams() {
@@ -32,14 +34,16 @@ export default async function LocaleLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
   const fontVars =
     locale === "ar"
-      ? `${plexSans.variable} ${plexArabic.variable}`
-      : plexSans.variable;
+      ? `${plexSans.variable} ${cormorant.variable} ${plexArabic.variable}`
+      : `${plexSans.variable} ${cormorant.variable}`;
 
   return (
     <html lang={locale} dir={dir} className={`${fontVars} h-full antialiased`}>
-      <body className="min-h-full">
+      <body className="flex min-h-full flex-col">
         <NextIntlClientProvider messages={messages}>
-          {children}
+          <Header />
+          <main className="flex-1">{children}</main>
+          <Footer />
         </NextIntlClientProvider>
       </body>
     </html>
