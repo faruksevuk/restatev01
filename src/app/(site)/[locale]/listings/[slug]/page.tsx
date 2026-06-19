@@ -10,6 +10,8 @@ import {
 } from "@/lib/listings";
 import { formatPrice, formatArea, formatNumber } from "@/lib/format";
 import { LeadForm } from "@/components/forms/LeadForm";
+import { NeighborhoodFlyover } from "@/components/maps/NeighborhoodFlyover";
+import { NeighborhoodMap2D } from "@/components/maps/NeighborhoodMap2D";
 
 function Spec({ label, value }: { label: string; value: string }) {
   return (
@@ -177,9 +179,17 @@ export default async function ListingDetail({
             </section>
           )}
 
-          <section className="grid gap-4 sm:grid-cols-2">
-            <Module title={t("detail.flyover")} note={t("detail.flyoverSoon")} />
-            {!isLand && (
+          {listing.lat != null && listing.lng != null && (
+            <section>
+              <h2 className="text-2xl">{t("detail.flyover")}</h2>
+              <div className="mt-3 h-72 overflow-hidden rounded-2xl border border-border bg-card sm:h-96">
+                <NeighborhoodFlyover lat={listing.lat} lng={listing.lng} />
+              </div>
+            </section>
+          )}
+
+          {!isLand && (
+            <section className="grid gap-4 sm:grid-cols-2">
               <Module
                 title={t("detail.tour")}
                 note={
@@ -189,19 +199,34 @@ export default async function ListingDetail({
                 }
                 ready={listing.splat_status === "ready"}
               />
-            )}
-            {!isLand && (
               <Module
                 title={t("detail.floorplan")}
                 note={t("detail.floorplanSoon")}
               />
-            )}
-          </section>
+            </section>
+          )}
 
-          {listing.neighborhood_blurb && (
+          {(listing.neighborhood_blurb || listing.lat != null) && (
             <section>
               <h2 className="text-2xl">{t("detail.neighborhood")}</h2>
-              <p className="mt-3 text-muted">{listing.neighborhood_blurb}</p>
+              {listing.neighborhood_blurb && (
+                <p className="mt-3 text-muted">{listing.neighborhood_blurb}</p>
+              )}
+              {listing.lat != null && listing.lng != null && (
+                <>
+                  <div className="mt-4 h-64 overflow-hidden rounded-2xl border border-border bg-card">
+                    <NeighborhoodMap2D lat={listing.lat} lng={listing.lng} />
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-block text-sm text-accent hover:underline"
+                  >
+                    {t("detail.directions")} →
+                  </a>
+                </>
+              )}
             </section>
           )}
         </div>
