@@ -12,6 +12,7 @@ export type AdminLead = {
   locale: string | null;
   listing_id: string | null;
   created_at: string;
+  done_at: string | null;
 };
 
 export type AdminViewing = {
@@ -62,8 +63,12 @@ export async function getDashboardStats() {
 }
 
 export async function getLeads(): Promise<AdminLead[]> {
+  // Finished leads are removed 24h after being marked done.
+  await sql`
+    delete from leads
+    where status = 'done' and done_at is not null and done_at < now() - interval '24 hours'`;
   const rows = await sql`
-    select id, name, email, phone, message, status, intent, locale, listing_id, created_at
+    select id, name, email, phone, message, status, intent, locale, listing_id, created_at, done_at
     from leads
     order by created_at desc`;
   return rows as AdminLead[];
@@ -90,6 +95,8 @@ export type EditableListing = {
   area_m2: number | null;
   lat: number | null;
   lng: number | null;
+  ada_no: string | null;
+  parsel_no: string | null;
   cover_image: string | null;
   translations: Record<
     string,
@@ -103,7 +110,7 @@ export async function getListingForEdit(
   const rows = await sql`
     select id, slug, status, transaction_type, property_type, city,
            price::float8 as price, bedrooms, bathrooms, area_m2::float8 as area_m2,
-           lat, lng, cover_image
+           lat, lng, ada_no, parsel_no, cover_image
     from listings where id = ${id}`;
   if (!rows[0]) return null;
   const trs = await sql`

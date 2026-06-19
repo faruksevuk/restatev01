@@ -10,28 +10,23 @@ const OTHERS: Record<string, string[]> = {
   ru: ["tr", "en", "ar"],
 };
 
-export type TranslatedContent = Record<
-  string,
-  { title: string; description: string; neighborhood: string }
->;
-
-export async function translateListingContent(input: {
-  source: string;
-  title: string;
-  description: string;
-  neighborhood: string;
-}): Promise<TranslatedContent> {
+/**
+ * Translate a set of named fields from `source` into every other locale.
+ * Returns { [locale]: { [field]: translatedText } }. Used by the listing form
+ * (title/description/neighborhood) and the agent bio editor (bio).
+ */
+export async function translateFields(
+  source: string,
+  fields: Record<string, string>,
+): Promise<Record<string, Record<string, string>>> {
   await requireAdmin();
-  const targets = OTHERS[input.source] ?? [];
-  const out: TranslatedContent = {};
+  const targets = OTHERS[source] ?? [];
+  const keys = Object.keys(fields);
+  const out: Record<string, Record<string, string>> = {};
   await Promise.all(
     targets.map(async (t) => {
-      const [title, description, neighborhood] = await Promise.all([
-        translateText(input.title, input.source, t),
-        translateText(input.description, input.source, t),
-        translateText(input.neighborhood, input.source, t),
-      ]);
-      out[t] = { title, description, neighborhood };
+      const values = await Promise.all(keys.map((k) => translateText(fields[k], source, t)));
+      out[t] = Object.fromEntries(keys.map((k, i) => [k, values[i]]));
     }),
   );
   return out;

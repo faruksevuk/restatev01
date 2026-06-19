@@ -42,3 +42,14 @@ export async function setCover(listingId: string, url: string) {
   await sql`update listings set cover_image = ${url} where id = ${listingId}`;
   refresh(listingId);
 }
+
+export async function setMediaLabel(
+  listingId: string,
+  mediaId: string,
+  formData: FormData,
+) {
+  await requireAdmin();
+  const label = String(formData.get("label") ?? "").trim() || null;
+  await sql`update listing_media set label = ${label} where id = ${mediaId}`;
+  refresh(listingId);
+}

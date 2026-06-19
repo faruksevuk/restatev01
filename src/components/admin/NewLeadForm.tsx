@@ -35,7 +35,7 @@ export function NewLeadForm() {
         <option value="listing_request">listing request</option>
       </select>
       <select name="status" defaultValue="new" className={field} aria-label="Status">
-        {["new", "contacted", "scheduled", "won", "lost"].map((s) => (
+        {["new", "contacted", "scheduled", "done"].map((s) => (
           <option key={s} value={s}>{s}</option>
         ))}
       </select>

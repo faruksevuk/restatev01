@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { SubmitButton } from "@/components/admin/ActionButton";
-import { translateListingContent } from "@/app/(admin)/admin/(protected)/listings/translate-actions";
+import { translateFields } from "@/app/(admin)/admin/(protected)/listings/translate-actions";
 import type { EditableListing } from "@/lib/admin";
 
 const LOCALES: [string, string][] = [
@@ -59,7 +59,7 @@ export function ListingForm({
     setErr(null);
     startTranslate(async () => {
       try {
-        const res = await translateListingContent({ source: primary, ...content[primary] });
+        const res = (await translateFields(primary, content[primary])) as Content;
         setContent((c) => ({ ...c, ...res }));
         setShowOthers(true);
       } catch {
@@ -153,6 +153,14 @@ export function ListingForm({
         <div>
           <label className={label}>Longitude</label>
           <input name="lng" type="number" step="any" defaultValue={l?.lng ?? ""} className={field} />
+        </div>
+        <div>
+          <label className={label}>Ada No (land)</label>
+          <input name="ada_no" defaultValue={l?.ada_no ?? ""} className={field} />
+        </div>
+        <div>
+          <label className={label}>Parsel No (land)</label>
+          <input name="parsel_no" defaultValue={l?.parsel_no ?? ""} className={field} />
         </div>
       </div>
 

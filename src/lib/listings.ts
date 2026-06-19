@@ -15,6 +15,8 @@ export type Listing = {
   area_m2: number | null;
   lat: number | null;
   lng: number | null;
+  ada_no: string | null;
+  parsel_no: string | null;
   features: Record<string, unknown>;
   cover_image: string | null;
   splat_status: string;
@@ -30,6 +32,7 @@ export type ListingMedia = {
   url: string | null;
   type: string;
   sort_order: number;
+  label: string | null;
 };
 
 export type AgentProfile = {
@@ -50,7 +53,7 @@ export async function getPublishedListings(locale: string): Promise<Listing[]> {
   const rows = await sql`
     select l.id, l.slug, l.status, l.transaction_type, l.property_type, l.city,
            l.price::float8 as price, l.currency, l.bedrooms, l.bathrooms,
-           l.area_m2::float8 as area_m2, l.lat, l.lng, l.features, l.cover_image,
+           l.area_m2::float8 as area_m2, l.lat, l.lng, l.ada_no, l.parsel_no, l.features, l.cover_image,
            l.splat_status, l.splat_url, l.floorplan_url,
            coalesce(t.title, td.title) as title,
            coalesce(t.description, td.description) as description,
@@ -71,7 +74,7 @@ export async function getListingBySlug(
   const rows = await sql`
     select l.id, l.slug, l.status, l.transaction_type, l.property_type, l.city,
            l.price::float8 as price, l.currency, l.bedrooms, l.bathrooms,
-           l.area_m2::float8 as area_m2, l.lat, l.lng, l.features, l.cover_image,
+           l.area_m2::float8 as area_m2, l.lat, l.lng, l.ada_no, l.parsel_no, l.features, l.cover_image,
            l.splat_status, l.splat_url, l.floorplan_url,
            coalesce(t.title, td.title) as title,
            coalesce(t.description, td.description) as description,
@@ -89,7 +92,7 @@ export async function getListingMedia(
   listingId: string,
 ): Promise<ListingMedia[]> {
   const rows = await sql`
-    select id, url, type, sort_order
+    select id, url, type, sort_order, label
     from listing_media
     where listing_id = ${listingId}
     order by sort_order asc

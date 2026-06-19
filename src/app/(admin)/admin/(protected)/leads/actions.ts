@@ -27,7 +27,12 @@ export async function createLead(formData: FormData) {
 export async function moveLead(id: string, formData: FormData) {
   await requireAdmin();
   const status = String(formData.get("status") ?? "new");
-  await sql`update leads set status = ${status} where id = ${id}`;
+  // Stamp done_at when finishing (drives the 24h auto-removal); clear it otherwise.
+  await sql`
+    update leads
+    set status = ${status},
+        done_at = case when ${status} = 'done' then now() else null end
+    where id = ${id}`;
   refresh();
 }
 

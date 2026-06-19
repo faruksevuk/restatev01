@@ -28,6 +28,7 @@ const STATUS_COLORS: Record<string, string> = {
   new: "bg-blue-500/12 text-blue-700",
   contacted: "bg-amber-500/15 text-amber-700",
   scheduled: "bg-violet-500/12 text-violet-700",
+  done: "bg-emerald-500/12 text-emerald-700",
   won: "bg-emerald-500/12 text-emerald-700",
   lost: "bg-rose-500/12 text-rose-700",
   published: "bg-emerald-500/12 text-emerald-700",

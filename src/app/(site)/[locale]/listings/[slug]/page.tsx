@@ -108,11 +108,15 @@ export default async function ListingDetail({
     ? (features.amenities as string[])
     : [];
   const price = formatPrice(listing.price, listing.currency, locale);
-  const galleryImages = media
+  const galleryImages: { url: string; label?: string | null }[] = media
     .filter((m) => m.type === "image" && m.url)
-    .map((m) => m.url as string);
+    .map((m) => ({ url: m.url as string, label: m.label }));
   if (galleryImages.length === 0 && listing.cover_image)
-    galleryImages.push(listing.cover_image);
+    galleryImages.push({ url: listing.cover_image });
+  const pricePerM2 =
+    isLand && listing.price != null && listing.area_m2
+      ? listing.price / listing.area_m2
+      : null;
   const waHref = agent?.whatsapp
     ? `https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(`${listing.title} — ${price}`)}`
     : "#";
@@ -214,6 +218,22 @@ export default async function ListingDetail({
                 value={`${formatNumber(features.frontage_m, locale)} m`}
               />
             )}
+            {isLand && (listing.ada_no || listing.parsel_no) && (
+              <Spec
+                label={t("detail.adaParsel")}
+                value={`${listing.ada_no ?? "—"} / ${listing.parsel_no ?? "—"}`}
+              />
+            )}
+            {pricePerM2 != null && (
+              <div className="rounded-xl border border-border bg-card px-4 py-3">
+                <p className="text-xs uppercase tracking-wide text-muted">
+                  {t("detail.pricePerM2")}
+                </p>
+                <div className="mt-1">
+                  <PriceTag usd={pricePerM2} locale={locale} size="md" />
+                </div>
+              </div>
+            )}
           </section>
 
           {amenities.length > 0 && (
@@ -257,7 +277,7 @@ export default async function ListingDetail({
                 <div>
                   <h2 className="text-3xl">{t("detail.floorplan")}</h2>
                   <div className="mt-3">
-                    <Gallery images={[listing.floorplan_url]} contain />
+                    <Gallery images={[{ url: listing.floorplan_url }]} contain />
                   </div>
                 </div>
               ) : (

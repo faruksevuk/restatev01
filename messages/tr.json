@@ -60,6 +60,8 @@
     "plotArea": "Parsel alanı",
     "zoning": "İmar",
     "frontage": "Cephe",
+    "adaParsel": "Ada / Parsel No",
+    "pricePerM2": "m² fiyatı",
     "amenities": "Özellikler",
     "flyover": "Kuşbakışı uçuş",
     "flyoverSoon": "Konumdan otomatik oluşur — bir sonraki adımda canlanacak.",
@@ -123,7 +125,8 @@
   "footer": {
     "tagline": "Uluslararası lüks gayrimenkul danışmanlığı.",
     "rights": "Tüm hakları saklıdır.",
-    "agentLogin": "Yetkili girişi"
+    "agentLogin": "Yetkili girişi",
+    "builtBy": "Tasarım & geliştirme: Faruk Sevük"
   },
   "localeSwitcher": { "label": "Dil" },
   "form": {

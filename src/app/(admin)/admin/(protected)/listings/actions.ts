@@ -27,6 +27,8 @@ const schema = z.object({
   area_m2: z.coerce.number().nonnegative().optional(),
   lat: z.coerce.number().optional(),
   lng: z.coerce.number().optional(),
+  ada_no: z.string().trim().optional(),
+  parsel_no: z.string().trim().optional(),
 });
 
 function parse(formData: FormData) {
@@ -46,6 +48,8 @@ function parse(formData: FormData) {
     area_m2: get("area_m2"),
     lat: get("lat"),
     lng: get("lng"),
+    ada_no: get("ada_no"),
+    parsel_no: get("parsel_no"),
   });
 }
 
@@ -76,11 +80,12 @@ export async function createListing(formData: FormData) {
   const rows = await sql`
     insert into listings
       (slug, status, transaction_type, property_type, city, price, currency,
-       bedrooms, bathrooms, area_m2, lat, lng)
+       bedrooms, bathrooms, area_m2, lat, lng, ada_no, parsel_no)
     values
       (${d.slug}, ${d.status}, ${d.transaction_type}, ${d.property_type}, ${d.city ?? null},
        ${d.price ?? null}, 'USD', ${d.bedrooms ?? null}, ${d.bathrooms ?? null},
-       ${d.area_m2 ?? null}, ${d.lat ?? null}, ${d.lng ?? null})
+       ${d.area_m2 ?? null}, ${d.lat ?? null}, ${d.lng ?? null},
+       ${d.ada_no || null}, ${d.parsel_no || null})
     returning id`;
   await saveTranslations(rows[0].id as string, d.slug, formData);
   revalidateAll();
@@ -96,6 +101,7 @@ export async function updateListing(id: string, formData: FormData) {
       property_type = ${d.property_type}, city = ${d.city ?? null}, price = ${d.price ?? null},
       bedrooms = ${d.bedrooms ?? null}, bathrooms = ${d.bathrooms ?? null},
       area_m2 = ${d.area_m2 ?? null}, lat = ${d.lat ?? null}, lng = ${d.lng ?? null},
+      ada_no = ${d.ada_no || null}, parsel_no = ${d.parsel_no || null},
       updated_at = now()
     where id = ${id}`;
   await saveTranslations(id, d.slug, formData);

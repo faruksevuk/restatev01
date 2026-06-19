@@ -1,6 +1,7 @@
 import { getAgentProfile } from "@/lib/listings";
 import { SubmitButton } from "@/components/admin/ActionButton";
 import { UploadButton } from "@/components/admin/UploadButton";
+import { BioEditor } from "@/components/admin/BioEditor";
 import { updateAgentProfile, uploadAgentPhoto } from "./actions";
 
 const field =
@@ -63,13 +64,7 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted">Bio by language (shown on About)</p>
-          <textarea name="bio_en" defaultValue={bio.en ?? ""} placeholder="Bio — English" rows={2} className={field} />
-          <textarea name="bio_tr" defaultValue={bio.tr ?? ""} placeholder="Bio — Türkçe" rows={2} className={field} />
-          <textarea name="bio_ar" defaultValue={bio.ar ?? ""} placeholder="Bio — العربية" rows={2} className={field} />
-          <textarea name="bio_ru" defaultValue={bio.ru ?? ""} placeholder="Bio — Русский" rows={2} className={field} />
-        </div>
+        <BioEditor initial={bio} />
 
         <SubmitButton className="self-start rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-background transition hover:opacity-90 disabled:opacity-50">
           Save changes

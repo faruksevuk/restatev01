@@ -60,6 +60,8 @@
     "plotArea": "مساحة الأرض",
     "zoning": "التصنيف العمراني",
     "frontage": "الواجهة",
+    "adaParsel": "رقم الجزيرة / القطعة",
+    "pricePerM2": "السعر / م²",
     "amenities": "المرافق",
     "flyover": "تحليق جوي",
     "flyoverSoon": "يُنشأ تلقائيًا من الموقع — ينبض في الخطوة التالية.",
@@ -123,7 +125,8 @@
   "footer": {
     "tagline": "استشارات عقارية فاخرة دولية.",
     "rights": "جميع الحقوق محفوظة.",
-    "agentLogin": "دخول الوكيل"
+    "agentLogin": "دخول الوكيل",
+    "builtBy": "تصميم وتطوير: Faruk Sevük"
   },
   "localeSwitcher": { "label": "اللغة" },
   "form": {

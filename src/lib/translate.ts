@@ -1,17 +1,9 @@
 import "server-only";
 
-// Translation with graceful degradation:
-//   1. DeepL  — used when DEEPL_API_KEY is set (preferred, higher quality).
-//   2. MyMemory — free, no key required, used as the demo default / fallback.
-// If everything fails the original text is returned, so the form never breaks.
-
-const DEEPL_KEY = process.env.DEEPL_API_KEY;
-// Free plan: https://api-free.deepl.com ; Pro: https://api.deepl.com
-const DEEPL_URL = process.env.DEEPL_API_URL ?? "https://api-free.deepl.com/v2/translate";
-
-const DEEPL_LANG: Record<string, string> = { tr: "TR", en: "EN", ar: "AR", ru: "RU" };
-
-export const TRANSLATION_PROVIDER = DEEPL_KEY ? "DeepL" : "MyMemory";
+// Free, keyless machine translation — no paid provider, works out of the box.
+//   1. Google's public translate endpoint (good quality, no key).
+//   2. MyMemory as a fallback.
+// On total failure the original text is returned so the form never breaks.
 
 export async function translateText(
   text: string,
@@ -21,12 +13,10 @@ export async function translateText(
   const trimmed = (text ?? "").trim();
   if (!trimmed || source === target) return text ?? "";
 
-  if (DEEPL_KEY) {
-    try {
-      return await viaDeepl(trimmed, source, target);
-    } catch {
-      // fall through to the free provider
-    }
+  try {
+    return await viaGoogle(trimmed, source, target);
+  } catch {
+    // fall through to the secondary provider
   }
   try {
     return await viaMyMemory(trimmed, source, target);
@@ -35,24 +25,19 @@ export async function translateText(
   }
 }
 
-async function viaDeepl(text: string, source: string, target: string): Promise<string> {
-  const body = new URLSearchParams();
-  body.append("text", text);
-  body.set("source_lang", DEEPL_LANG[source] ?? source.toUpperCase());
-  body.set("target_lang", DEEPL_LANG[target] ?? target.toUpperCase());
-
-  const res = await fetch(DEEPL_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `DeepL-Auth-Key ${DEEPL_KEY}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body,
-  });
-  if (!res.ok) throw new Error(`DeepL ${res.status}`);
-  const json = (await res.json()) as { translations?: { text: string }[] };
-  const out = json?.translations?.[0]?.text;
-  if (!out) throw new Error("DeepL empty response");
+async function viaGoogle(text: string, source: string, target: string): Promise<string> {
+  const url =
+    `https://translate.googleapis.com/translate_a/single?client=gtx` +
+    `&sl=${encodeURIComponent(source)}&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(text)}`;
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+  if (!res.ok) throw new Error(`Google ${res.status}`);
+  // Shape: [[[ "translated", "original", … ], …], …] — join all sentence segments.
+  const json = (await res.json()) as unknown[];
+  const segments = Array.isArray(json?.[0]) ? (json[0] as unknown[]) : [];
+  const out = segments
+    .map((s) => (Array.isArray(s) ? String(s[0] ?? "") : ""))
+    .join("");
+  if (!out.trim()) throw new Error("Google empty response");
   return out;
 }
 

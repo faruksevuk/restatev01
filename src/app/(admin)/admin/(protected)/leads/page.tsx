@@ -23,6 +23,7 @@ export default async function LeadsPage() {
           status: l.status,
           intent: l.intent,
           locale: l.locale,
+          done_at: l.done_at,
         }))}
       />
     </div>

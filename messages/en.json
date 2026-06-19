@@ -60,6 +60,8 @@
     "plotArea": "Plot area",
     "zoning": "Zoning",
     "frontage": "Frontage",
+    "adaParsel": "Block / Parcel no.",
+    "pricePerM2": "Price / m²",
     "amenities": "Amenities",
     "flyover": "Bird's-eye flyover",
     "flyoverSoon": "Auto-generated from the location — comes alive in the next step.",
@@ -123,7 +125,8 @@
   "footer": {
     "tagline": "International luxury property consultancy.",
     "rights": "All rights reserved.",
-    "agentLogin": "Agent login"
+    "agentLogin": "Agent login",
+    "builtBy": "Designed & built by Faruk Sevük"
   },
   "localeSwitcher": { "label": "Language" },
   "form": {
