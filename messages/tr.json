@@ -90,7 +90,8 @@
   },
   "footer": {
     "tagline": "Uluslararası lüks gayrimenkul danışmanlığı.",
-    "rights": "Tüm hakları saklıdır."
+    "rights": "Tüm hakları saklıdır.",
+    "agentLogin": "Yetkili girişi"
   },
   "localeSwitcher": { "label": "Dil" },
   "form": {

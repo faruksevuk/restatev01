@@ -83,15 +83,6 @@ export function ListingForm({
           <label className={label}>Longitude</label>
           <input name="lng" type="number" step="any" defaultValue={l?.lng ?? ""} className={field} />
         </div>
-        <div className="sm:col-span-2 lg:col-span-3">
-          <label className={label}>Cover image URL</label>
-          <input
-            name="cover_image"
-            defaultValue={l?.cover_image ?? ""}
-            placeholder="/demo/listing-1.jpg"
-            className={field}
-          />
-        </div>
       </div>
 
       <div className="flex flex-col gap-5">

@@ -90,7 +90,8 @@
   },
   "footer": {
     "tagline": "International luxury property consultancy.",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "agentLogin": "Agent login"
   },
   "localeSwitcher": { "label": "Language" },
   "form": {
