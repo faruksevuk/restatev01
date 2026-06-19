@@ -77,6 +77,49 @@ export async function getViewings(): Promise<AdminViewing[]> {
   return rows as AdminViewing[];
 }
 
+export type EditableListing = {
+  id: string;
+  slug: string;
+  status: string;
+  transaction_type: string;
+  property_type: string;
+  city: string | null;
+  price: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  area_m2: number | null;
+  lat: number | null;
+  lng: number | null;
+  cover_image: string | null;
+  translations: Record<
+    string,
+    { title: string | null; description: string | null; neighborhood_blurb: string | null }
+  >;
+};
+
+export async function getListingForEdit(
+  id: string,
+): Promise<EditableListing | null> {
+  const rows = await sql`
+    select id, slug, status, transaction_type, property_type, city,
+           price::float8 as price, bedrooms, bathrooms, area_m2::float8 as area_m2,
+           lat, lng, cover_image
+    from listings where id = ${id}`;
+  if (!rows[0]) return null;
+  const trs = await sql`
+    select locale, title, description, neighborhood_blurb
+    from listing_translations where listing_id = ${id}`;
+  const translations: EditableListing["translations"] = {};
+  for (const tr of trs as { locale: string; title: string | null; description: string | null; neighborhood_blurb: string | null }[]) {
+    translations[tr.locale] = {
+      title: tr.title,
+      description: tr.description,
+      neighborhood_blurb: tr.neighborhood_blurb,
+    };
+  }
+  return { ...(rows[0] as Omit<EditableListing, "translations">), translations };
+}
+
 export async function getAdminListings(): Promise<AdminListingRow[]> {
   const rows = await sql`
     select l.id, l.slug, l.status, l.property_type, l.transaction_type,
