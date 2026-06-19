@@ -12,6 +12,7 @@ import { formatPrice, formatArea, formatNumber } from "@/lib/format";
 import { LeadForm } from "@/components/forms/LeadForm";
 import { NeighborhoodFlyover } from "@/components/maps/NeighborhoodFlyover";
 import { NeighborhoodMap2D } from "@/components/maps/NeighborhoodMap2D";
+import { TourLauncher } from "@/components/tour/TourLauncher";
 import type { Metadata } from "next";
 import { alternates, SITE_URL } from "@/lib/seo";
 
@@ -252,16 +253,19 @@ export default async function ListingDetail({
           )}
 
           {!isLand && (
-            <section className="grid gap-4 sm:grid-cols-2">
-              <Module
-                title={t("detail.tour")}
-                note={
-                  listing.splat_status === "ready"
-                    ? t("detail.tourReady")
-                    : t("detail.tourSoon")
-                }
-                ready={listing.splat_status === "ready"}
-              />
+            <section className="flex flex-col gap-4">
+              {listing.splat_status === "ready" && listing.splat_url ? (
+                <TourLauncher
+                  url={listing.splat_url}
+                  title={t("detail.tour")}
+                  cta={t("detail.viewTour")}
+                  sample={t("detail.tourSample")}
+                  loadingLabel={t("detail.tourLoading")}
+                  errorLabel={t("detail.tourError")}
+                />
+              ) : (
+                <Module title={t("detail.tour")} note={t("detail.tourSoon")} />
+              )}
               <Module
                 title={t("detail.floorplan")}
                 note={t("detail.floorplanSoon")}
