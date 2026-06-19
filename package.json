@@ -6,21 +6,33 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "migrate": "node --env-file=.env.local scripts/migrate.mjs",
+    "s3:dev": "node --env-file=.env.local scripts/dev-s3.mjs",
+    "smoke:rls": "node --env-file=.env.local scripts/smoke-rls.mjs",
+    "smoke:s3": "node --env-file=.env.local scripts/smoke-s3.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1072.0",
+    "@aws-sdk/s3-request-presigner": "3.1072.0",
+    "@neondatabase/serverless": "1.1.0",
+    "jose": "6.2.3",
     "next": "16.2.9",
     "next-intl": "4.13.0",
     "react": "19.2.7",
-    "react-dom": "19.2.7"
+    "react-dom": "19.2.7",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.1",
     "@types/node": "20.19.43",
+    "@types/pg": "8.20.0",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.9",
+    "pg": "8.21.0",
+    "s3rver": "3.7.1",
     "tailwindcss": "4.3.1",
     "typescript": "5.9.3"
   }

@@ -1,5 +1,5 @@
-onlyBuiltDependencies:
-  - sharp
-  - unrs-resolver
-  - '@parcel/watcher'
-  - '@swc/core'
+allowBuilds:
+  sharp: true
+  unrs-resolver: true
+  '@parcel/watcher': true
+  '@swc/core': true
