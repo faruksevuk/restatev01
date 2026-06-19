@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
-import { plexSans, plexArabic, cormorant } from "@/styles/fonts";
+import { plexSans, plexArabic, fraunces } from "@/styles/fonts";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { MotionProvider } from "@/components/motion/MotionProvider";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: "Mehmet Vefa — Premium Real Estate",
     template: "%s · Mehmet Vefa",
   },
-  description: "International luxury property in Istanbul and Antalya.",
+  description: "A private portfolio of exceptional property across Türkiye.",
 };
 
 export default async function LocaleLayout({
@@ -40,8 +40,8 @@ export default async function LocaleLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
   const fontVars =
     locale === "ar"
-      ? `${plexSans.variable} ${cormorant.variable} ${plexArabic.variable}`
-      : `${plexSans.variable} ${cormorant.variable}`;
+      ? `${plexSans.variable} ${fraunces.variable} ${plexArabic.variable}`
+      : `${plexSans.variable} ${fraunces.variable}`;
 
   return (
     <html lang={locale} dir={dir} className={`${fontVars} h-full antialiased`}>

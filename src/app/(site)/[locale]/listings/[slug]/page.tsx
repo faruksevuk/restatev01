@@ -56,7 +56,7 @@ function Module({
   ready?: boolean;
 }) {
   return (
-    <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card/40 px-4 text-center">
+    <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-border bg-card/40 px-4 text-center">
       <p className="text-sm font-medium">{title}</p>
       <p className="text-xs text-muted">{note}</p>
       {ready ? (
@@ -147,7 +147,7 @@ export default async function ListingDetail({
   };
 
   return (
-    <article className="mx-auto max-w-6xl px-6 py-10">
+    <article className="mx-auto max-w-7xl px-6 py-12 lg:px-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -157,7 +157,7 @@ export default async function ListingDetail({
       </Link>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl border border-border sm:row-span-2">
+        <div className="overflow-hidden rounded-sm border border-border sm:row-span-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={media[0]?.url ?? listing.cover_image ?? "/demo/listing-1.svg"}
@@ -166,7 +166,7 @@ export default async function ListingDetail({
           />
         </div>
         {media.slice(1, 3).map((m) => (
-          <div key={m.id} className="overflow-hidden rounded-2xl border border-border">
+          <div key={m.id} className="overflow-hidden rounded-sm border border-border">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={m.url ?? ""}
@@ -179,13 +179,10 @@ export default async function ListingDetail({
 
       <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex gap-2">
-            <span className="rounded-full border border-border px-3 py-1 text-xs uppercase tracking-wide text-accent">
-              {typeLabels[listing.property_type] ?? listing.property_type}
-            </span>
-            <span className="rounded-full bg-accent/90 px-3 py-1 text-xs uppercase tracking-wide text-background">
-              {txnLabels[listing.transaction_type]}
-            </span>
+          <div className="flex items-center gap-2 text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+            <span>{typeLabels[listing.property_type] ?? listing.property_type}</span>
+            <span aria-hidden>·</span>
+            <span className="text-accent">{txnLabels[listing.transaction_type]}</span>
           </div>
           <h1 className="mt-3 text-4xl sm:text-5xl">{listing.title}</h1>
           <p className="mt-2 text-muted">{listing.city}</p>
@@ -201,7 +198,7 @@ export default async function ListingDetail({
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-10">
           <section>
-            <h2 className="text-2xl">{t("detail.overview")}</h2>
+            <h2 className="text-3xl">{t("detail.overview")}</h2>
             <p className="mt-3 leading-relaxed text-muted">{listing.description}</p>
           </section>
 
@@ -231,7 +228,7 @@ export default async function ListingDetail({
 
           {amenities.length > 0 && (
             <section>
-              <h2 className="text-2xl">{t("detail.amenities")}</h2>
+              <h2 className="text-3xl">{t("detail.amenities")}</h2>
               <ul className="mt-4 grid grid-cols-2 gap-2 text-sm text-muted sm:grid-cols-3">
                 {amenities.map((a) => (
                   <li key={a} className="flex items-center gap-2">
@@ -245,8 +242,8 @@ export default async function ListingDetail({
 
           {listing.lat != null && listing.lng != null && (
             <section>
-              <h2 className="text-2xl">{t("detail.flyover")}</h2>
-              <div className="mt-3 h-72 overflow-hidden rounded-2xl border border-border bg-card sm:h-96">
+              <h2 className="text-3xl">{t("detail.flyover")}</h2>
+              <div className="mt-3 h-72 overflow-hidden rounded-sm border border-border bg-card sm:h-96">
                 <NeighborhoodFlyover lat={listing.lat} lng={listing.lng} />
               </div>
             </section>
@@ -275,13 +272,13 @@ export default async function ListingDetail({
 
           {(listing.neighborhood_blurb || listing.lat != null) && (
             <section>
-              <h2 className="text-2xl">{t("detail.neighborhood")}</h2>
+              <h2 className="text-3xl">{t("detail.neighborhood")}</h2>
               {listing.neighborhood_blurb && (
                 <p className="mt-3 text-muted">{listing.neighborhood_blurb}</p>
               )}
               {listing.lat != null && listing.lng != null && (
                 <>
-                  <div className="mt-4 h-64 overflow-hidden rounded-2xl border border-border bg-card">
+                  <div className="mt-4 h-64 overflow-hidden rounded-sm border border-border bg-card">
                     <NeighborhoodMap2D lat={listing.lat} lng={listing.lng} />
                   </div>
                   <a
@@ -298,7 +295,7 @@ export default async function ListingDetail({
           )}
         </div>
 
-        <aside className="h-fit rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-24">
+        <aside className="h-fit rounded-sm border border-border bg-card p-6 lg:sticky lg:top-24">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

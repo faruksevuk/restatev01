@@ -54,24 +54,22 @@ export default async function ListingsPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-14">
-      <p className="text-sm uppercase tracking-[0.3em] text-accent">
-        {t("listings.kicker")}
-      </p>
-      <h1 className="mt-2 text-4xl sm:text-5xl">{t("listings.title")}</h1>
-      <p className="mt-3 max-w-xl text-muted">{t("listings.subtitle")}</p>
+    <div className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
+      <span className="eyebrow">{t("listings.kicker")}</span>
+      <h1 className="mt-3 text-5xl sm:text-6xl">{t("listings.title")}</h1>
+      <p className="mt-4 max-w-xl text-lg text-muted">{t("listings.subtitle")}</p>
 
-      <div className="mt-8 flex flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-10 flex flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-center sm:justify-between">
         <FilterBar cities={cities} />
-        <p className="text-sm text-muted">
+        <p className="text-sm uppercase tracking-[0.1em] text-muted">
           {t("listings.count", { count: listings.length })}
         </p>
       </div>
 
       {listings.length === 0 ? (
-        <p className="py-24 text-center text-muted">{t("listings.empty")}</p>
+        <p className="py-28 text-center text-muted">{t("listings.empty")}</p>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {listings.map((l, i) => (
             <Reveal key={l.id} delay={i * 0.06}>
               <ListingCard listing={l} locale={locale} />

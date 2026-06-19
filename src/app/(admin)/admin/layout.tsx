@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { plexSans, cormorant } from "@/styles/fonts";
+import { plexSans, fraunces } from "@/styles/fonts";
 import "../../globals.css";
 
 // Admin is locale-independent (top-level /admin) with its own root <html>,
@@ -18,7 +18,7 @@ export default function AdminRootLayout({
     <html
       lang="en"
       dir="ltr"
-      className={`${plexSans.variable} ${cormorant.variable} h-full antialiased`}
+      className={`${plexSans.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>

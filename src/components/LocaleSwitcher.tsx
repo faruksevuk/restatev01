@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
@@ -17,27 +17,21 @@ export function LocaleSwitcher() {
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
-  const t = useTranslations("localeSwitcher");
 
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="locale-switcher" className="text-sm opacity-70">
-        {t("label")}
-      </label>
-      <select
-        id="locale-switcher"
-        value={locale}
-        onChange={(e) =>
-          router.replace(pathname, { locale: e.target.value as Locale })
-        }
-        className="rounded-md border border-foreground/20 bg-transparent px-2 py-1 text-sm"
-      >
-        {routing.locales.map((l) => (
-          <option key={l} value={l}>
-            {LABELS[l]}
-          </option>
-        ))}
-      </select>
-    </div>
+    <select
+      aria-label="Language"
+      value={locale}
+      onChange={(e) =>
+        router.replace(pathname, { locale: e.target.value as Locale })
+      }
+      className="cursor-pointer rounded-md border border-border bg-transparent px-2 py-1 text-xs uppercase tracking-[0.12em] text-muted transition-colors hover:text-foreground"
+    >
+      {routing.locales.map((l) => (
+        <option key={l} value={l}>
+          {LABELS[l]}
+        </option>
+      ))}
+    </select>
   );
 }

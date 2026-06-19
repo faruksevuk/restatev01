@@ -28,49 +28,55 @@ export async function ListingCard({
   const price = formatPrice(listing.price, listing.currency, locale);
 
   return (
-    <Link
-      href={`/listings/${listing.slug}`}
-      className="group block overflow-hidden rounded-2xl border border-border bg-card transition hover:border-accent/50"
-    >
-      <div className="relative aspect-[16/10] overflow-hidden">
+    <Link href={`/listings/${listing.slug}`} className="group block">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-sm border border-border bg-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={listing.cover_image ?? "/demo/listing-1.svg"}
           alt={listing.title ?? ""}
-          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           loading="lazy"
         />
-        <div className="absolute start-3 top-3 flex gap-2">
-          <span className="rounded-full bg-background/80 px-3 py-1 text-xs uppercase tracking-wide text-accent backdrop-blur">
-            {typeLabels[listing.property_type] ?? listing.property_type}
-          </span>
-          <span className="rounded-full bg-accent/90 px-3 py-1 text-xs font-medium uppercase tracking-wide text-background">
-            {txnLabels[listing.transaction_type]}
-          </span>
-        </div>
+        <span className="absolute start-4 top-4 rounded-full bg-background/90 px-3 py-1 text-[0.68rem] uppercase tracking-[0.12em] text-foreground backdrop-blur">
+          {txnLabels[listing.transaction_type]}
+        </span>
       </div>
-      <div className="flex flex-col gap-3 p-5">
-        <h3 className="text-xl leading-snug">{listing.title}</h3>
-        <p className="text-sm text-muted">{listing.city}</p>
-        <p className="font-display text-2xl text-accent">
+      <div className="mt-5 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+          <span>{typeLabels[listing.property_type] ?? listing.property_type}</span>
+          {listing.city && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{listing.city}</span>
+            </>
+          )}
+        </div>
+        <h3 className="font-display text-[1.7rem] leading-tight transition-colors group-hover:text-accent">
+          {listing.title}
+        </h3>
+        <p className="text-lg text-accent">
           {price}
           {isRent ? (
-            <span className="text-base text-muted"> {t("transaction.perMonth")}</span>
+            <span className="text-sm text-muted"> {t("transaction.perMonth")}</span>
           ) : null}
         </p>
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-          {listing.bedrooms != null && (
-            <span>
-              {listing.bedrooms} {t("card.bed")}
-            </span>
-          )}
-          {listing.bathrooms != null && (
-            <span>
-              {listing.bathrooms} {t("card.bath")}
-            </span>
-          )}
-          {listing.area_m2 != null && <span>{formatArea(listing.area_m2, locale)}</span>}
-        </div>
+        {(listing.bedrooms != null || listing.area_m2 != null) && (
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-sm text-muted">
+            {listing.bedrooms != null && (
+              <span>
+                {listing.bedrooms} {t("card.bed")}
+              </span>
+            )}
+            {listing.bathrooms != null && (
+              <span>
+                {listing.bathrooms} {t("card.bath")}
+              </span>
+            )}
+            {listing.area_m2 != null && (
+              <span>{formatArea(listing.area_m2, locale)}</span>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );

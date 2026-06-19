@@ -25,15 +25,15 @@ export function MockBadge({ note }: { note?: string }) {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  new: "bg-blue-500/15 text-blue-300",
-  contacted: "bg-amber-500/15 text-amber-300",
-  scheduled: "bg-violet-500/15 text-violet-300",
-  won: "bg-emerald-500/15 text-emerald-300",
-  lost: "bg-rose-500/15 text-rose-300",
-  published: "bg-emerald-500/15 text-emerald-300",
-  draft: "bg-zinc-500/15 text-zinc-300",
-  sold: "bg-rose-500/15 text-rose-300",
-  reserved: "bg-amber-500/15 text-amber-300",
+  new: "bg-blue-500/12 text-blue-700",
+  contacted: "bg-amber-500/15 text-amber-700",
+  scheduled: "bg-violet-500/12 text-violet-700",
+  won: "bg-emerald-500/12 text-emerald-700",
+  lost: "bg-rose-500/12 text-rose-700",
+  published: "bg-emerald-500/12 text-emerald-700",
+  draft: "bg-zinc-500/12 text-zinc-600",
+  sold: "bg-rose-500/12 text-rose-700",
+  reserved: "bg-amber-500/15 text-amber-700",
 };
 
 export function Badge({ value }: { value: string }) {
