@@ -29,9 +29,16 @@ export async function Footer() {
           </nav>
         </div>
         <div className="mt-12 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>© {year} Mehmet Vefa</span>
+          <span>© {year} Mehmet Vefa · {t("footer.rights")}</span>
           <div className="flex items-center gap-5">
-            <span>{t("footer.rights")}</span>
+            <a
+              href="https://faruksevuk.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-accent"
+            >
+              {t("footer.builtBy")}
+            </a>
             <NextLink href="/admin/login" className="transition-colors hover:text-accent">
               {t("footer.agentLogin")}
             </NextLink>

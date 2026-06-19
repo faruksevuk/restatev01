@@ -27,6 +27,12 @@ export default async function ProtectedAdminLayout({
         <div>
           <p className="font-display text-lg text-accent">Mehmet Vefa</p>
           <p className="text-xs text-muted">Admin console</p>
+          <Link
+            href="/"
+            className="mt-3 inline-flex items-center gap-1 text-xs text-muted transition hover:text-accent"
+          >
+            ← Back to site
+          </Link>
         </div>
         <nav className="mt-8 flex flex-col gap-1">
           {NAV.map((n) => (
@@ -51,6 +57,12 @@ export default async function ProtectedAdminLayout({
 
       <div className="flex-1">
         <div className="flex items-center gap-2 overflow-x-auto border-b border-border p-3 sm:hidden">
+          <Link
+            href="/"
+            className="whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-sm text-muted"
+          >
+            ← Site
+          </Link>
           {NAV.map((n) => (
             <Link
               key={n.href}
