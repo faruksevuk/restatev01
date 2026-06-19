@@ -1,8 +1,12 @@
-import { getViewings } from "@/lib/admin";
-import { MockBadge } from "@/components/admin/ui";
+import { getViewings, getAdminListings } from "@/lib/admin";
+import { NewViewingForm } from "@/components/admin/NewViewingForm";
+import { ViewingRow } from "@/components/admin/ViewingRow";
 
 export default async function CalendarPage() {
-  const viewings = await getViewings();
+  const [viewings, listings] = await Promise.all([
+    getViewings(),
+    getAdminListings(),
+  ]);
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -10,7 +14,7 @@ export default async function CalendarPage() {
     month: "long",
     year: "numeric",
   });
-  const firstDow = (new Date(year, month, 1).getDay() + 6) % 7; // Monday-start
+  const firstDow = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = now.getDate();
 
@@ -21,7 +25,7 @@ export default async function CalendarPage() {
       const arr = byDay.get(d.getDate()) ?? [];
       arr.push({
         time: d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-        label: (v.notes ?? "").replace(/^DEMO:\s*/, ""),
+        label: (v.notes ?? "Viewing").replace(/^DEMO:\s*/, ""),
       });
       byDay.set(d.getDate(), arr);
     }
@@ -30,7 +34,6 @@ export default async function CalendarPage() {
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDow; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-
   const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
   return (
@@ -40,7 +43,7 @@ export default async function CalendarPage() {
           <h1 className="text-3xl">Calendar</h1>
           <p className="mt-1 text-muted">{monthLabel} · viewings &amp; appointments.</p>
         </div>
-        <MockBadge note="Scheduling wired in phase 2" />
+        <NewViewingForm listings={listings.map((l) => ({ id: l.id, title: l.title }))} />
       </div>
 
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-border bg-border">
@@ -76,6 +79,22 @@ export default async function CalendarPage() {
             )}
           </div>
         ))}
+      </div>
+
+      <div>
+        <h2 className="text-xl">All viewings</h2>
+        <div className="mt-3 rounded-2xl border border-border px-4">
+          {viewings.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">No viewings yet.</p>
+          ) : (
+            viewings.map((v) => (
+              <ViewingRow
+                key={v.id}
+                viewing={{ id: v.id, scheduled_at: v.scheduled_at, notes: v.notes }}
+              />
+            ))
+          )}
+        </div>
       </div>
     </div>
   );

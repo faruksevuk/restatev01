@@ -1,5 +1,6 @@
 import { getLeads } from "@/lib/admin";
-import { MockBadge, intentLabel } from "@/components/admin/ui";
+import { LeadCard } from "@/components/admin/LeadCard";
+import { NewLeadForm } from "@/components/admin/NewLeadForm";
 
 const COLUMNS = [
   { key: "new", label: "New" },
@@ -21,7 +22,7 @@ export default async function LeadsPage() {
             Pipeline across viewing, consultation and listing-request intents.
           </p>
         </div>
-        <MockBadge note="Drag-and-drop wired in phase 2" />
+        <NewLeadForm />
       </div>
 
       <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-5">
@@ -37,17 +38,7 @@ export default async function LeadsPage() {
                 <span className="text-xs text-muted">{items.length}</span>
               </div>
               {items.map((l) => (
-                <div
-                  key={l.id}
-                  className="rounded-xl border border-border bg-background p-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium">{l.name}</p>
-                    <span className="text-xs uppercase text-muted">{l.locale}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-accent">{intentLabel(l.intent)}</p>
-                  <p className="mt-2 line-clamp-2 text-xs text-muted">{l.message}</p>
-                </div>
+                <LeadCard key={l.id} lead={l} />
               ))}
               {items.length === 0 && (
                 <p className="px-1 py-4 text-center text-xs text-muted">—</p>
