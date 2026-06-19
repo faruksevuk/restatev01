@@ -1,35 +1,34 @@
 # Build Plan — Premium Real Estate Agent Website
 
 > Concrete, decision-resolved, version-pinned implementation blueprint derived from `plan.md`.
-> **Status: APPROVED — building Milestones 1→3 this pass (stop-and-review after each).**
+> **Status: building. M1 (scaffold) + M2 (i18n/RTL) done; M3 (Neon + placeholder-auth + RLS + S3) in progress.**
 > All versions and prices verified against live sources in **June 2026** (not training memory).
 > Target project root: `D:\repos\mehmetvefa`
 
-> ### ⚠️ STACK OVERRIDE (data/auth/storage) — supersedes any Supabase mention below
-> The database/auth/storage layer was changed from Supabase to:
+> ### ⚠️ STACK OVERRIDES (data/auth/storage) — supersede any Supabase/R2 mention below
 > - **Database:** **Neon** (serverless Postgres, `eu-central-1`, already provisioned — pooled + unpooled connection strings in hand).
-> - **Auth:** **Neon Auth** — `@neondatabase/auth` (Better-Auth-based, **beta**), email-OTP magic-link for the single admin.
-> - **Authz:** **Neon RLS** (formerly "Neon Authorize") — Postgres RLS driven by Neon Auth JWTs via the `pg_session_jwt` extension; policy helpers `auth.user_id()` (text) / `auth.uid()` (uuid). Optionally exposed through the **Neon Data API** (PostgREST-compatible).
-> - **Storage:** **Cloudflare R2** (S3-compatible) for images, processed 3DGS splats, and raw uploads. Neon stores only **URLs/keys + metadata rows** (protected by RLS); **R2** protects the blobs (private bucket + presigned URLs; public read via a custom domain).
+> - **Auth (demo):** **placeholder** — a simple `/admin/login` (username/password, env-configurable, default `admin`/`admin123`) issuing a `jose`-signed httpOnly session cookie. **Neon Auth** (`@neondatabase/auth`, email-OTP) is staged for later.
+> - **Authz:** RLS policies are written + enabled (verified via `SET ROLE app_anon`), but the demo enforces admin/public access in **app code** (placeholder session + published-only queries) over the owner connection. JWT-driven **Neon RLS** (`pg_session_jwt`, `auth.user_id()`) switches on when Neon Auth replaces the placeholder.
+> - **Storage:** **S3-compatible, provider-agnostic** — code against the **AWS SDK v3** S3 API only (no provider SDK), configured via `S3_*` env vars. Local dev = **s3rver** (in-project npm S3 mock, no Docker). Deploy provider (Cloudflare R2 / Supabase Storage / Vercel Blob) chosen by env only — no code change. Neon holds URLs/keys + metadata; the object store holds the blobs.
 >
-> Everything else in this plan stays as written (Next.js 16 + `proxy.ts`, next-intl 4 RTL-first, Tailwind v4, Motion/Lenis, MapLibre flyover, Spark splat viewer, the pinned versions, security checklist, SEO, demo-vs-phase-2).
+> Everything else stays as written (Next.js 16 + `proxy.ts`, next-intl 4 RTL-first, Tailwind v4, Motion/Lenis, MapLibre flyover, Spark splat viewer, security checklist, SEO, demo-vs-phase-2).
 
 ---
 
 ## 0. TL;DR — what this plan changes vs `plan.md`
 
-`plan.md` is sound, but live fact-checking forced material corrections. Read these first; they change scope, cost, or architecture.
+`plan.md` is sound, but live fact-checking forced material corrections. Read these first.
 
 | # | What `plan.md` assumed | Reality (verified June 2026) | Impact |
 |---|---|---|---|
-| 1 | **Luma API** generates splats from raw video (phase-2 admin upload) | **No public Luma video→3DGS API exists anymore.** Genie sunset Jan 1 2026; Luma's API is now image/video only. | The "raw video → Luma → splat" upgrade is **dead**. Capture stays a manual free step (Scaniverse/Luma consumer app); the paid programmatic alternative is **KIRI Engine API (~$1/scan)**. |
-| 2 | Middleware lives in `middleware.ts` | **Next.js 16 renamed the middleware convention to `proxy.ts`** (exported fn `proxy`); `middleware.ts` is deprecated. | One file name change, but **critical**: i18n + **Neon Auth** session + CSP all share this one file. |
-| 3 | View Transitions API for cross-page morphs | **Cross-document transitions are NOT broadly supported** — Firefox is partial/off (~82% global). | Route morphs become **progressive enhancement**, not a guarantee. Same-document (in-app) transitions are fine. |
-| 4 | 3DGS compression = "SOGS" | Current shipping format is **SOG** (successor to SOGS). iOS Safari **silently crashes** decoding SPZ/SOG (Spark issue #262). | Serve **PLY-family (`.ksplat`) to iOS**, SOG only to Android/desktop. Renderer = **Spark 2.1.0** (three.js-native, MIT). |
-| 5 | ~~Supabase project-cap blocker~~ → **superseded by stack override** | Stack moved to **Neon + R2**. No Supabase project cap. Neon is already provisioned and serverless; **R2 has zero egress fees**. | The DB no longer gates anything. New small risk: **`@neondatabase/auth` is beta** — pin exact, isolate behind one lib. |
-| 6 | Vercel free hosting | **Vercel Hobby is non-commercial only.** A paying agent's live site legally needs **Pro ($20/mo)**. | Production floor ≈ **$20/mo**, independent of traffic. Demo/dev can stay free. |
+| 1 | **Luma API** generates splats from raw video | **No public Luma video→3DGS API exists anymore.** | "raw video → Luma → splat" is dead; capture stays a manual free step (Scaniverse); paid alt = **KIRI Engine (~$1/scan)**. |
+| 2 | Middleware lives in `middleware.ts` | **Next.js 16 renamed it to `proxy.ts`** (exported fn `proxy`). | One file hosts locale routing + admin gate (+ CSP at M7). |
+| 3 | View Transitions for cross-page morphs | **Cross-document transitions NOT broadly supported** (Firefox gap, ~82%). | Route morphs = progressive enhancement only. |
+| 4 | 3DGS compression = "SOGS" | Current format = **SOG**; iOS Safari silently crashes on SPZ/SOG (Spark #262). | Serve **`.ksplat` to iOS**; renderer = **Spark 2.1.0**. |
+| 5 | Supabase backend | **Overridden → Neon + S3-compatible storage.** No project cap; Neon serverless; object store has zero/low egress. | New small risk: Neon Auth is beta, so the demo uses a **placeholder admin login** first. |
+| 6 | Vercel free hosting | **Vercel Hobby is non-commercial only.** Live site needs **Pro ($20/mo)**. | Production floor ≈ **$20/mo**, traffic-independent. |
 
-**Net cost truth:** the *demo* runs at **$0/month** (Neon Free + R2 free tier + Vercel Hobby + free maps + Resend Free + Turnstile). The *live commercial site* floor is **~$20/mo** (Vercel Pro). The only things that can blow that up — Google Photorealistic 3D Tiles ($6/1k calls), Veo video ($0.40/sec) — are **optional and feature-flagged OFF by default**.
+**Net cost truth:** demo = **$0/mo** (Neon Free + s3rver local + Vercel Hobby + free maps + Resend Free + Turnstile). Live site floor ≈ **$20/mo** (Vercel Pro). Google 3D Tiles / Veo are optional and flagged OFF.
 
 ---
 
@@ -39,55 +38,43 @@ Pin exact versions (no `^`) in `package.json`; commit `pnpm-lock.yaml`.
 
 | Package | Version | Notes |
 |---|---|---|
-| `next` | **16.2.9** | App Router, Turbopack default, React Compiler stable (off by default). Middleware → `proxy.ts`. Min Node ≥20.9. |
+| `next` | **16.2.9** | App Router, Turbopack default. Middleware → `proxy.ts`. Min Node ≥20.9. |
 | `react` / `react-dom` | **19.2.7** | Pin together. |
-| `typescript` | **scaffold's latest 5.x** | **Defer TS 6.0.3** (largest breaking release since 2.0). Bump only after green `tsc --noEmit`. |
-| `tailwindcss` + `@tailwindcss/postcss` | **4.3.1** | CSS-first (no `tailwind.config.js`). 4.3.1 ships the Turbopack PostCSS fix (earlier v4 broke on Windows). |
-| `next-intl` | **4.13.0** | App Router locale routing, `getLocaleDirection`, typed messages. |
-| `@neondatabase/serverless` | **1.1.0** | Neon driver. **Pooled** string at runtime (Server Components/Actions/Route Handlers); **UNPOOLED** for migrations/DDL. `pg`-compatible API. |
-| `@neondatabase/auth` (+ `@neondatabase/auth-ui`) | **0.4.2-beta** | Neon Auth (Better-Auth based). email-OTP magic-link. **Beta — pin EXACT, isolate behind `src/lib/auth/*`.** Env: `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`. |
-| `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | **3.1072.0** | Cloudflare R2 (S3-compatible). Same version for both. Force **Node.js runtime** on R2 routes; region `"auto"`. |
+| `typescript` | **5.9.3** | TS 6 deferred. |
+| `tailwindcss` + `@tailwindcss/postcss` | **4.3.1** | CSS-first (no `tailwind.config.js`). |
+| `next-intl` | **4.13.0** | App Router locale routing, RTL, typed messages. |
+| `@neondatabase/serverless` | **1.1.0** | Neon driver. **Pooled** string at runtime; **unpooled** for migrations. |
+| `jose` | **(pinned at install)** | Signs/verifies the placeholder admin session JWT (edge-safe, Web Crypto). |
+| `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | **3.1072.0** | S3-compatible storage via AWS SDK v3 ONLY (provider-agnostic). `S3_*` env. Local = s3rver; deploy = R2/Supabase/Vercel Blob by env. **Node.js runtime** on upload routes; path-style for s3rver. |
+| `pg` *(dev)* | **8.x** | Migration runner over the **unpooled** string (multi-statement DDL incl. dollar-quoted fns). |
+| `s3rver` *(dev)* | **(pinned at install)** | In-project S3 mock for local dev (no Docker/account). |
 | `zod` | **4.4.3** | All form + env validation. |
-| `motion` | **12.40.0** | framer-motion successor; import `motion/react`, use `LazyMotion` + `m`. |
-| `lenis` | **1.3.23** | Smooth scroll; gate behind `prefers-reduced-motion`. |
-| `three` | **0.184.0** | Satisfies Spark peer `>=0.180`. Pin exactly; bump only with a Spark smoke test. |
-| `@sparkjsdev/spark` | **2.1.0** | 3DGS renderer (World Labs, MIT, WebGL2, mobile splat-paging). |
-| `maplibre-gl` | **5.24.0** | Flyover + 2D maps. BSD-3, no token, zero tile fees. **Not** the 6.0.0 pre-release. |
-| `pmtiles` | **4.4.1** | Serve self-hosted DEM/basemap as a single range-request archive (production; store on R2). |
-| `resend` | **6.12.4** | Lead notification email. Requires Node ≥20. |
-| `@marsidev/react-turnstile` | **1.5.3** | Cloudflare Turnstile widget (App Router/React 19). |
-| `@upstash/ratelimit` | **2.0.8** | Sliding-window form rate limit. |
-| `@upstash/redis` | **1.38.0** | HTTP Redis client (serverless-safe). |
-| Fonts | next/font (build-time) | **IBM Plex Sans** (`latin`,`latin-ext`,`cyrillic`) for tr/en/ru; **IBM Plex Sans Arabic** (`arabic`) loaded **only on `ar`**. |
-| *Migrations (choose at M3)* | raw SQL + runner *(default)* | Default = hand-written `migrations/*.sql` over the **unpooled** string (RLS policies stay first-class SQL). Alternatives: `drizzle-kit@0.31.10` / `node-pg-migrate@8.0.4` — both also need the unpooled string. |
+| `motion` | **12.40.0** | framer-motion successor; `LazyMotion` + `m`. *(M6)* |
+| `lenis` | **1.3.23** | Smooth scroll; reduced-motion gated. *(M6)* |
+| `three` | **0.184.0** | Spark peer. *(M5)* |
+| `@sparkjsdev/spark` | **2.1.0** | 3DGS renderer (MIT, WebGL2). *(M5)* |
+| `maplibre-gl` | **5.24.0** | Flyover + 2D maps (free, no token). *(M5)* |
+| `pmtiles` | **4.4.1** | Self-hosted DEM/basemap (prod). *(M5)* |
+| `resend` | **6.12.4** | Lead email. *(M7)* |
+| `@marsidev/react-turnstile` | **1.5.3** | Turnstile widget. *(M7)* |
+| `@upstash/ratelimit` + `@upstash/redis` | **2.0.8 / 1.38.0** | Form rate limit. *(M7)* |
+| Fonts | next/font | IBM Plex Sans (`latin`+`latin-ext`+`cyrillic`); IBM Plex Sans Arabic only on `ar`. |
+| *(deferred)* `@neondatabase/auth` | 0.4.2-beta | Neon Auth (email-OTP) — replaces the placeholder login post-demo. |
 
-**Package manager:** pnpm. **Hosting:** Vercel (Pro for production). **DB/Auth/Storage:** **Neon** (serverless Postgres, `eu-central-1`, provisioned) + **Neon Auth** + **Cloudflare R2**.
+**Package manager:** pnpm. **Hosting:** Vercel (Pro for production). **DB/Storage:** **Neon** (provisioned) + **S3-compatible** (s3rver local).
 
 ---
 
 ## 2. Cost model
 
-### Local development = **$0**
-Local Next.js dev (`pnpm dev`) connects to **cloud Neon** (already provisioned — no local DB, no Docker) and **Cloudflare R2** (dev bucket / `r2.dev` URL). Forms use Turnstile **test keys**, rate-limiting is no-op'd locally, Resend logs instead of sends. Secrets live in `.env.local` (gitignored, server-only). **Still needed before M3:** the **R2 credentials** (account id, access keys, bucket, public base URL).
+### Local development = **$0, no accounts**
+`pnpm dev` connects to **cloud Neon** (provisioned — no local DB, no Docker) and a local **s3rver** S3 mock. Turnstile uses test keys, rate-limiting no-op'd, Resend logs. Secrets in `.env.local` (gitignored, server-only). No cloud storage account needed until deploy.
 
-### Demo configuration (pushed to a public URL) = **$0/month**
-Vercel Hobby · **Neon Free** · **Cloudflare R2 free tier (zero egress)** · MapLibre + free OSM tiles · one self-hosted splat (free capture) · MapLibre live flyover (no Google) · Resend Free · Turnstile Free.
+### Demo (public URL) = **$0/month**
+Vercel Hobby · Neon Free · object store free tier · MapLibre + free tiles · self-hosted splat · Resend Free · Turnstile Free.
 
-### Production (live agent site, ~5k visitors/mo, 10 listings, 3 splats)
-| Service | Cost | Why |
-|---|---|---|
-| Vercel **Pro** | **$20/mo** | Mandatory — Hobby is non-commercial & auto-pauses. |
-| Neon | **$0** (Free) | Serverless Postgres; Free tier covers a single-agent site. Watch storage/compute-hours; paid only if exceeded. |
-| Cloudflare R2 | **$0** | Free tier (10 GB-mo storage + op allowances) and **no egress fees** — ideal for image/splat hosting. Custom domain for prod (r2.dev is dev-only/rate-limited). |
-| MapLibre + tiles | $0 | Self-host OpenFreeMap + Mapterhorn DEM for reliability (store DEM PMTiles on R2). |
-| 3DGS splats | $0 | Self-hosted static assets on R2. |
-| Resend | $0 | 100/day, 3k/mo free; one agent never hits it. |
-| Turnstile | $0 | Unlimited (soft 1M siteverify/mo). |
-| **Realistic total** | **~$20/mo** | Driven by Vercel Pro, not usage. |
-
-### Metered landmines — keep flagged OFF
-- **Google Photorealistic 3D Tiles**: $6/1k root requests, only **1,000 free/mo**, billing account required. Optional per-listing "cinematic mode" only, hard-capped. (Old $200 credit ended Mar 1 2025.)
-- **Veo 3.1 image-to-video**: $0.40/sec ($3.20 per 8s clip), no free tier. One-time pre-render only, never on a request path.
+### Production (~5k visitors/mo) ≈ **$20/mo**
+Vercel **Pro $20** (mandatory, commercial) · Neon Free (likely) · S3 provider free tier (R2 has zero egress) · maps/splats/Resend/Turnstile $0. Google 3D Tiles / Veo stay flagged OFF.
 
 ---
 
@@ -95,220 +82,150 @@ Vercel Hobby · **Neon Free** · **Cloudflare R2 free tier (zero egress)** · Ma
 
 ```
 D:\repos\mehmetvefa\
-├─ BUILD-PLAN.md                 ← this file
-├─ COSTS.md                      ← the §2 table, in-repo for the owner (optional)
-├─ package.json                  ← exact pinned versions
-├─ pnpm-lock.yaml
-├─ next.config.ts                ← createNextIntlPlugin + R2 public image host + (later) reactCompiler
-├─ postcss.config.mjs            ← { '@tailwindcss/postcss': {} }  (only Tailwind v4 config)
-├─ eslint.config.mjs             ← flat config, eslint-config-next
-├─ .prettierrc                   ← prettier-plugin-tailwindcss
-├─ tsconfig.json                 ← strict, paths @/* → src/*
-├─ .env.local                    ← gitignored; DATABASE_URL, DATABASE_URL_UNPOOLED, NEON_AUTH_*, R2_*
-├─ messages/
-│  ├─ tr.json  en.json  ar.json  ru.json   ← UI strings ONLY (no listing content)
-├─ public/
-│  └─ flyover/*.mp4              ← optional pre-rendered hero clip fallback
+├─ BUILD-PLAN.md   COSTS.md
+├─ package.json   pnpm-lock.yaml   pnpm-workspace.yaml
+├─ next.config.ts   postcss.config.mjs   eslint.config.mjs   .prettierrc   tsconfig.json
+├─ .env.local                     ← gitignored; DATABASE_URL(+_UNPOOLED), S3_*, ADMIN_*
+├─ messages/{tr,en,ar,ru}.json    ← UI strings only
 ├─ migrations/
-│  ├─ 0001_init_schema.sql       ← 6 tables + enums
-│  ├─ 0002_rls_policies.sql      ← Neon RLS (pg_session_jwt: auth.user_id()/auth.uid()) + is_admin()
-│  └─ 0003_seed_demo.sql         ← seed listings ×4 locales + mock leads/viewings
+│  ├─ 0001_init_schema.sql        ← 6 tables + enums
+│  └─ 0002_rls_policies.sql       ← enable RLS + policies + app_anon role (verified via SET ROLE)
 ├─ scripts/
-│  └─ migrate.ts                 ← tiny runner: applies migrations/*.sql over the UNPOOLED string
+│  ├─ migrate.mjs                 ← applies migrations/*.sql over the UNPOOLED string (pg)
+│  ├─ dev-s3.mjs                  ← starts the local s3rver S3 mock (localhost:4568)
+│  ├─ smoke-rls.mjs               ← SET ROLE app_anon → published-only reads + lead insert/deny
+│  └─ smoke-s3.mjs                ← upload an image → fetch its public URL (200)
 └─ src/
-   ├─ proxy.ts                   ← Next 16 proxy (was middleware.ts): COMPOSES next-intl + Neon Auth session + CSP nonce
-   ├─ i18n/
-   │  ├─ routing.ts              ← defineRouting(locales tr/en/ar/ru, default tr)
-   │  ├─ request.ts              ← getRequestConfig + hasLocale guard + message loading
-   │  └─ navigation.ts           ← createNavigation() locale-aware Link/router/usePathname
-   ├─ styles/fonts.ts            ← IBM Plex Sans + Plex Sans Arabic (next/font)
-   ├─ global.d.ts                ← next-intl AppConfig: typed Locale + Messages
+   ├─ proxy.ts                    ← /admin/* → session-cookie gate; everything else → next-intl
+   ├─ i18n/{routing,request,navigation}.ts
+   ├─ styles/fonts.ts   global.d.ts
    ├─ lib/
-   │  ├─ env.ts                  ← zod-validated env (public vs server-only split)
-   │  ├─ neon/db.ts              ← @neondatabase/serverless client (pooled); import 'server-only'
-   │  ├─ auth/{server,client}.ts ← Neon Auth: createNeonAuth() server + createAuthClient() ; admin allowlist before-hook
-   │  ├─ r2/{client,upload}.ts   ← S3Client for R2 + presigned PUT/GET + public-URL builder; import 'server-only'
-   │  ├─ validation/lead-schema.ts
-   │  ├─ rate-limit.ts  turnstile.ts  email/resend.ts  links.ts
-   │  ├─ format.ts               ← Intl number/date/currency per locale
-   │  ├─ maps/{config,buildingsLayer,directions,quota}.ts
-   │  └─ tour/{deviceCapability,splatAsset,schema}.ts
-   ├─ components/
-   │  ├─ LocaleSwitcher.tsx  DirectionalIcon.tsx
-   │  ├─ maps/{NeighborhoodFlyover,MapLibreFlyover,Google3DFlyover,NeighborhoodMap2D}.tsx
-   │  ├─ tour/{TourLauncher,SplatTour.client,AutoFlyover,Fallback360,FallbackGallery}.tsx
-   │  ├─ forms/{ContactForm,ViewingForm}.tsx
-   │  └─ contact/ContactChannels.tsx
+   │  ├─ env.ts                   ← zod-validated env (public vs server-only split)
+   │  ├─ neon/db.ts               ← @neondatabase/serverless client (pooled); import 'server-only'
+   │  ├─ auth/session.ts          ← jose sign/verify of the placeholder admin session; import 'server-only'
+   │  └─ s3/client.ts             ← provider-agnostic S3 client (AWS SDK v3) + upload + presign + public-URL
+   ├─ components/LocaleSwitcher.tsx
    └─ app/
-      ├─ globals.css             ← @import "tailwindcss"; @theme tokens + Arabic font rule
-      ├─ api/auth/[...path]/route.ts  ← Neon Auth catch-all handler (auth.handler())
-      ├─ actions/submit-lead.ts  ← 'use server' lead pipeline
-      └─ [locale]/
-         ├─ layout.tsx           ← <html lang dir> + NextIntlClientProvider + Motion/Lenis providers
-         ├─ page.tsx             ← Home
-         ├─ listings/
-         │  ├─ page.tsx          ← index + filters (URL-synced)
-         │  ├─ [slug]/page.tsx   ← detail (ISR) — gallery, flyover, 3D tour, lead capture
-         │  └─ [slug]/opengraph-image.tsx
-         ├─ about/page.tsx  contact/page.tsx
-         ├─ sitemap.ts  robots.ts
+      ├─ globals.css   favicon.ico
+      ├─ (site)/                  ← public site — its own root <html> (multiple root layouts)
+      │  └─ [locale]/
+      │     ├─ layout.tsx         ← <html lang dir> + NextIntlClientProvider
+      │     ├─ page.tsx           ← Home
+      │     └─ listings/ about/ contact/ … (M4+)
+      └─ (admin)/                 ← admin — its own root <html>, locale-independent
          └─ admin/
-            ├─ layout.tsx        ← server-side Neon Auth claims check (defense-in-depth)
-            ├─ page.tsx          ← dashboard (mock widgets)
-            ├─ listings/...      ← real CRUD + media manager + location picker + 3D-upload flow
-            ├─ leads/page.tsx    ← kanban (CLICKABLE MOCK in demo)
-            ├─ calendar/page.tsx ← (CLICKABLE MOCK in demo)
-            └─ settings/page.tsx
+            ├─ layout.tsx         ← admin root <html> shell
+            ├─ login/page.tsx     ← placeholder login (admin/admin123)
+            ├─ actions.ts         ← 'use server' login/logout (jose session cookie)
+            └─ (protected)/
+               ├─ layout.tsx      ← server-side session gate (redirect → /admin/login)
+               └─ page.tsx        ← dashboard (mock widgets)  [route: /admin]
 ```
 
-> **Integration note (important):** there is exactly **one** `proxy.ts`. It must compose three concerns **in this order**: (1) next-intl `createMiddleware` locale routing, (2) **Neon Auth** session/JWT refresh (`auth.middleware()`), (3) CSP nonce + security headers. `proxy.ts` alone is NOT the authz boundary — `/admin` is independently re-checked server-side in `admin/layout.tsx`.
+> **Integration note:** there is exactly **one** `proxy.ts`. For `/admin/*` it checks the placeholder session cookie (redirect to `/admin/login` if absent, except the login route); for everything else it runs the next-intl locale middleware. CSP/security headers fold in at M7. `proxy.ts` is NOT the only authz boundary — the `(protected)` admin layout re-checks the session server-side.
+>
+> **Multiple root layouts:** `(site)` and `(admin)` are route groups, each with its own `<html>`, so the public site is locale-prefixed (`/tr`) while admin is top-level (`/admin`). No `app/layout.tsx`.
 
 ---
 
 ## 4. Data model (Neon serverless Postgres)
 
-Six tables, all RLS-enabled (Neon RLS via `pg_session_jwt`). Public visitors read **only published** listings + their media + agent profile, and can **insert leads** (through a trusted Server Action). Everything else is admin-only. **Blobs live in R2; Postgres holds only URLs/keys + metadata.**
+Six tables, all RLS-enabled. Public visitors read **only published** listings + their media + agent profile, and can **insert leads**. Blobs live in the object store; Postgres holds only URLs/keys + metadata.
 
 ```
 agent_profile   (singleton: name, title, photo_url, phone, whatsapp, email, socials jsonb, bio jsonb {tr,en,ar,ru})
 listings        (uuid pk, status enum[draft|published|sold|reserved], price numeric, currency,
-                 property_type, bedrooms, bathrooms, area_m2, lat, lng,        ← the realtor's pin = entire flyover UX
-                 features jsonb, hero_media_id, splat_status enum[none|processing|ready|failed],
-                 splat_format, splat_url, panorama_url, flyover_waypoints jsonb,
-                 use_google_3d bool default false, flyover_style default 'dark', timestamps, created_by)
+                 property_type, bedrooms, bathrooms, area_m2, lat, lng, features jsonb, hero_media_id,
+                 splat_status enum[none|processing|ready|failed], splat_format, splat_url, panorama_url,
+                 flyover_waypoints jsonb, use_google_3d bool default false, flyover_style default 'dark',
+                 created_at, updated_at, created_by)
 listing_translations (listing_id fk, locale check in (tr,en,ar,ru), title, description,
                       neighborhood_blurb, slug, PK(listing_id, locale))
-listing_media   (listing_id fk, type[image|video|floorplan], r2_key, url, thumb_url, width, height,
-                 sort_order, alt jsonb)                                        ← url/r2_key point at R2
+listing_media   (listing_id fk, type[image|video|floorplan], s3_key, url, thumb_url, width, height,
+                 sort_order, alt jsonb)                                        ← url/s3_key point at the object store
 leads           (listing_id fk null, name, email, phone, message, preferred_date,
-                 locale, status default 'new', source[form|whatsapp], page_url,
-                 turnstile_hostname, created_at)
+                 locale, status default 'new', source[form|whatsapp], page_url, turnstile_hostname, created_at)
 viewings        (lead_id fk, listing_id fk, scheduled_at, notes, status)       ← seeded mock for calendar demo
 ```
 
-**Authz model (Neon RLS)**
-- Enable the **Neon Data API / RLS** on the branch (this auto-installs `pg_session_jwt`); register the **Neon Auth JWKS URL** with the project.
-- `is_admin()` = `auth.user_id() = '<owner Neon-Auth sub>'` (the single admin's user id). `SECURITY DEFINER`, locked `search_path`. (`auth.user_id()` returns text = the JWT `sub`; `auth.uid()` is the uuid cast if the sub is a UUID.)
-- `agent_profile`: public SELECT `true`; write `is_admin()`.
-- `listings`: public SELECT `status='published'`; write `is_admin()`.
-- `listing_translations` / `listing_media`: public SELECT only when parent listing is published (`EXISTS`); write `is_admin()`.
-- `leads`: **INSERT** allowed for the public/unauthenticated session (`WITH CHECK true`, shape-constrained); **no public SELECT** (default-deny) → reads `is_admin()` only. The public form posts through a **trusted Server Action** (server-only Neon connection); the browser never queries `leads`.
-- `viewings`: admin-only (demo mock data seeded).
-- Public reads are served by Next.js **server code** (Server Components) over a connection whose session is either anonymous (RLS exposes published-only) or unset; admin writes run under the **Neon Auth JWT session** so `auth.user_id()` resolves. *(Exact server↔JWT session wiring — direct SQL `jwt_session_init` vs Data API — finalized at M3.)*
+**Authz model (demo = app-enforced; RLS staged)**
+- Migrations **enable RLS** on every table and define policies + a non-login **`app_anon`** role (granted to the owner so it's reachable via `SET ROLE`). `is_admin()` is written JWT-ready (`auth.user_id() = '<owner sub>'`) for when Neon Auth lands.
+- Policy intent: `agent_profile` public SELECT; `listings`/`listing_translations`/`listing_media` public SELECT only when published; `leads` public INSERT but **no** public SELECT; `viewings` admin-only.
+- **Reality of the demo:** the app connects as the Neon **owner** role (which bypasses RLS), so enforcement is in **app code** — public pages query `WHERE status='published'`, admin pages/actions require the placeholder session. RLS correctness is **proven** by `scripts/smoke-rls.mjs` (`SET ROLE app_anon` → published only, can INSERT a lead, cannot SELECT leads). Runtime RLS-by-JWT switches on with Neon Auth post-demo.
 
-**Object storage (Cloudflare R2)** — three logical areas:
-- **images** — public read (custom domain in prod; `r2.dev` only in dev). Validate `image/jpeg|png|webp|avif`, ~10 MB cap.
-- **splats (processed)** — public read of the optimized asset, ~100 MB cap.
-- **splats-raw** — **private**, admin-only, raw captures, ~512 MB cap. Never public.
-- Admin uploads go through a **presigned PUT** issued by a server route (auth-checked; Node.js runtime; CORS configured on the bucket). Public URLs are built from `R2_PUBLIC_BASE_URL`. RLS protects the metadata rows in Neon; R2 (private bucket + presigned URLs, or public custom domain) protects the blobs. Validate type/size **before** issuing the presigned URL.
+**Object storage (S3-compatible, provider-agnostic)** — AWS SDK v3 S3 API only, via `S3_*` env (`S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`, `S3_PUBLIC_BASE_URL`, `S3_FORCE_PATH_STYLE`). Local dev = **s3rver**; deploy swaps to **R2 / Supabase Storage / Vercel Blob** by env only. Logical prefixes: **images** (public), **splats** processed (public), **splats-raw** (private, presigned PUT, admin-only). Uploads go through an auth-checked server route (Node.js runtime); public URLs from `S3_PUBLIC_BASE_URL`; validate type/size before a presigned PUT. Neon holds only keys/URLs + metadata.
 
-**Auth (Neon Auth):** `@neondatabase/auth` (Better Auth) with **email-OTP magic-link**. Restrict sign-in to the single owner via a Better Auth **`before` hook** that rejects any email ≠ the admin address (custom code, not a console toggle). Gate `/admin` in **two layers** — `proxy.ts` session refresh **and** a server-side claims check in `admin/layout.tsx`. Never trust the client for authz.
+**Auth (demo placeholder):** a `/admin/login` form (username + password, env `ADMIN_USERNAME`/`ADMIN_PASSWORD`, default `admin`/`admin123`) issues a **`jose`-signed httpOnly session cookie** (`ADMIN_SESSION_SECRET`). Admin is **top-level** (not locale-prefixed) via the `(admin)` route group. Gated in **two layers** — `proxy.ts` cookie check **and** a server-side verify in the `(protected)` admin layout. Neon Auth (email-OTP, single-owner allowlist) is the post-demo upgrade behind `src/lib/auth/*`.
 
 ---
 
 ## 5. Subsystem decisions (condensed)
 
 ### 5.1 i18n + RTL + typography
-- next-intl locale-prefixed routes (`/tr /en /ar /ru`, default `tr`, `localePrefix: 'always'`).
-- `<html lang={locale} dir={getLocaleDirection(locale)}>` — `rtl` only for `ar`.
-- **RTL = Tailwind v4 native logical utilities** (`ms/me`, `ps/pe`, `start/end`, `text-start/end`, `rounded-s/e`). No RTL plugin. Reserve `rtl:`/`ltr:` variants only for transforms & **icon mirroring** (logical CSS does not mirror transforms — also invert Motion x-offsets under RTL).
-- Turkish correctness: **must** include `latin-ext` subset or `ı/İ/ş/ğ` silently break in the default locale.
-- Arabic font conditionally classed so it preloads **only on `/ar`**.
-- Listing **content** lives per-locale in DB; only UI chrome is in `messages/*.json`.
+- next-intl locale-prefixed routes (`/tr /en /ar /ru`, default `tr`, `localePrefix: 'always'`); `<html lang dir>` with `dir=rtl` only for `ar`.
+- RTL = Tailwind v4 native logical utilities; `rtl:`/`ltr:` only for transforms + icon mirroring.
+- Turkish needs `latin-ext`; Arabic face loads only on `/ar`. Listing content lives per-locale in DB.
 
-### 5.2 Immersive 3D tour (highest-risk feature)
-- Renderer **Spark 2.1.0** (three.js-native, WebGL2 ~98% device coverage, mobile splat-paging).
-- **Capture (free, manual):** Scaniverse on-device → export PLY. (Luma consumer app is the higher-quality alternative; **no API path exists** — see correction #1.)
-- **Delivery:** chunked `.RAD` LOD streamed via HTTP Range for non-iOS; **`.ksplat` (PLY-family) for iOS** to dodge the SPZ/SOG worker crash (#262). SOG only as a non-iOS size win. Assets hosted on **R2**.
-- **Hard rules:** lazy-load the whole pipeline **behind an explicit tap** (`next/dynamic ssr:false`), capability-gate on `splat_status='ready'` + WebGL2 + device tier, add a **load-timeout → fallback** (covers the silent iOS hang), dispose renderer/context on unmount.
-- **Fallback chain:** splat → 360° panorama → photo gallery. Never a broken canvas.
-- Auto-flyover *inside* the tour = client-side keyframed camera path (free), not a paid service.
+### 5.2 Immersive 3D tour (M5)
+- Spark 2.1.0 (three.js, WebGL2). Capture via Scaniverse → PLY. `.ksplat` to iOS (dodge #262), SOG elsewhere. Lazy-load behind a tap, capability-gate, load-timeout → fallback (360 → gallery). Assets on the object store.
 
-### 5.3 Maps: auto bird's-eye flyover + 2D neighborhood
-- **Default = MapLibre GL JS 5.24.0** (free, no token): pin lat/lng → page auto-renders 3D terrain (`setTerrain` on Mapterhorn DEM) + extruded OSM buildings (`fill-extrusion`) + premium dark style + continuous `rotateTo` orbit in `requestAnimationFrame`. This *is* the "pin-and-done kuşbakışı" UX.
-- Single swappable component `<NeighborhoodFlyover lat lng provider />`.
-- **Production reliability:** the free OpenFreeMap + Mapterhorn endpoints are donation-funded, no SLA → **self-host both** for production (env-swapped URLs, zero code change; DEM PMTiles on R2). Demo uses public endpoints.
-- **Tier-B (optional):** Google Photorealistic 3D Tiles via `Map3DElement` for one flagged hero listing — referrer-restricted key, server-side monthly request cap, silent fallback to MapLibre. Off by default.
-- 2D map: second MapLibre instance + POI markers + universal `?api=1` Google Maps directions deep link.
-- Perf: lazy-mount on scroll-into-view, pause orbit off-screen (IntersectionObserver), respect `prefers-reduced-motion` (static tilted frame).
+### 5.3 Maps (M5)
+- MapLibre 5.24.0 default flyover (terrain + extruded buildings + orbit), free, no token; self-host tiles for prod. Google 3D Tiles optional per-listing, off by default. 2D POI map + `?api=1` directions deep link.
 
-### 5.4 Forms, leads, email, anti-bot, security
-- One React-19 `<form action={serverAction}>` + `useActionState`. Server Action order: **zod parse → honeypot + min-fill-time → rate-limit by IP → verify Turnstile → insert lead (trusted Neon server connection, server-only) → Resend notify**.
-- **Turnstile** (`@marsidev/react-turnstile`) over hCaptcha — free, effectively uncapped, cleanest DX.
-- **Resend** demo sends from `onboarding@resend.dev` to the agent's own inbox (the only deliverable target without a verified domain — which is exactly the notification case). Visitor auto-reply needs a **verified domain → pre-production task**.
-- **Rate limit** Upstash sliding window (e.g. 5/10min/IP) — in-memory won't work on serverless.
-- **CSP:** strict nonce-based in `proxy.ts`, allowlist `challenges.cloudflare.com`. Apply strict nonce CSP to **form routes only**; keep marketing/listing pages on a static header CSP so they stay CDN-cached.
-- Secrets server-only (`import 'server-only'` in `neon/db.ts`, `r2/client.ts`, `email/resend.ts`); **Neon connection strings + Neon Auth cookie secret + R2 secret keys are NEVER `NEXT_PUBLIC_`**.
-- WhatsApp `wa.me` deep link + `tel:`/`mailto:`, all locale-aware, `encodeURIComponent` the prefilled message.
+### 5.4 Forms, leads, email, anti-bot, security (M7)
+- Server Action: zod → honeypot/min-fill → rate-limit → Turnstile → insert lead (owner connection, server-only) → Resend notify. Turnstile over hCaptcha. CSP nonce in `proxy.ts` for form routes. WhatsApp/tel/mailto deep links.
 
-### 5.5 Animation, performance, SEO
-- **Motion 12.40.0** with `LazyMotion` + `m` (34kb→~4.6kb), transform/opacity only, `MotionConfig reducedMotion="user"`. **Lenis 1.3.23** gated on reduced-motion.
-- **View Transitions = progressive enhancement only** (correction #3): in-app/same-document transitions are safe; cross-route morphs degrade gracefully where Firefox lacks support. Behind `experimental.viewTransition`.
-- **Perf:** SSG + ISR (`generateStaticParams` over listings×locales, `export const revalidate`, on-demand `revalidatePath` from admin edits), `next/image`, dynamic-import all 3D, font subsetting. Targets LCP <2.5s / INP <200ms / CLS <0.1 on mid-range mobile.
-- **SEO:** per-locale Metadata, `hreflang` + canonical for 4 locales, `schema.org` `RealEstateListing`/`Residence` + `Offer` JSON-LD, per-locale `sitemap.ts`/`robots.ts`, dynamic per-listing OG via `next/og`.
+### 5.5 Animation, performance, SEO (M6/M9)
+- Motion 12.40.0 (`LazyMotion`+`m`), Lenis reduced-motion gated. View Transitions = progressive enhancement. SSG/ISR, `next/image`, dynamic-import 3D. Per-locale metadata, hreflang, JSON-LD, sitemaps, OG via `next/og`.
 
 ---
 
-## 6. Ordered build milestones (supersedes `plan.md` §15)
+## 6. Ordered build milestones
 
-Dependency-aware. Each milestone ends in something runnable/reviewable. **This session: 1→3, stop-and-review after each.**
+Each ends in something runnable/reviewable. **This session: 1→3, stop-and-review after each.**
 
-0. **Pre-flight:** Neon already provisioned (connection strings in hand). **Need before M3:** R2 credentials (account id, access keys, bucket, public base URL) + the admin email for the auth allowlist. Demo content needed by M4.
-1. **Scaffold:** `pnpm create next-app` → pin all versions per §1 (no `^`) → Tailwind v4 CSS-first sanity (Windows/Turbopack check, `next dev --webpack` fallback documented) → commit lockfile.
-2. **i18n + RTL skeleton:** `routing/request/navigation`, `proxy.ts` (locale middleware only for now), `[locale]/layout` with `lang/dir`, fonts, `messages/*.json` stubs, LocaleSwitcher. **Verify `/ar` mirrors and Turkish glyphs render** before building UI.
-3. **Neon + Auth + RLS + R2 foundation:** Neon serverless client (pooled); `migrations/*.sql` (schema + Neon RLS policies with `auth.user_id()`/`is_admin()`) applied via the **unpooled** string; Neon Auth email-OTP wired (admin-only via Better Auth before-hook); fold Neon Auth session into `proxy.ts` **after** the locale middleware **plus** a server-side claims check in `admin/layout`; R2 client + one tested image upload→public-URL flow. **Smoke-test RLS:** public reads published listings only; admin can write; lead INSERT allowed publicly, lead SELECT admin-only.
-4. **Seed + public shell:** seed migration (1–2 listings × 4 locales + mock leads/viewings) → Home + Listings index (URL-synced filters) + Listing detail scaffold from seed data (ISR).
-5. **Media subsystems:** gallery/lightbox → `<NeighborhoodFlyover>` (MapLibre tier) → **Spark 3DGS viewer with one real captured splat** + fallback chain → 2D POI map. (Capture the real splat early — it's the demo's centerpiece.)
-6. **UX polish:** Motion + Lenis + reduced-motion + View-Transition progressive enhancement + micro-interactions.
-7. **Leads & contact:** forms → Server Action pipeline (Turnstile + Upstash + zod + Resend) → WhatsApp/tel/mailto → CSP + security headers in `proxy.ts`.
-8. **Admin:** real listing CRUD + media manager + location picker (pin = live flyover preview) + 3D-upload flow (accepts a **pre-built** asset; no CLI for the realtor) + **clickable mock** kanban & calendar.
-9. **SEO + perf pass:** metadata, hreflang, JSON-LD, sitemaps, OG images; hit the CWV budget on a real mid-range phone.
-10. **Demo content + QA:** finalize pitch listings, hero, and full QA on phone/tablet/desktop across all 4 languages (Arabic RTL as a first-class pass).
-11. **Deploy (when you want a public URL):** ensure a Neon prod branch + R2 custom domain; set Vercel env vars (Neon strings, `NEON_AUTH_*`, `R2_*`, Resend, Turnstile, Upstash); deploy; verify a Resend domain to enable visitor auto-replies.
+0. **Pre-flight:** Neon provisioned (strings in hand); local S3 = s3rver (no account); admin = placeholder. Demo content needed by M4. (Cloud storage provider + Neon Auth + hosting decided at deploy, M11.)
+1. ✅ **Scaffold** — Next 16, pinned versions, Tailwind v4 builds on Windows.
+2. ✅ **i18n + RTL skeleton** — next-intl 4, `/tr /en /ar /ru`, Arabic RTL verified.
+3. **Neon + placeholder-auth + RLS + S3 foundation:** Neon serverless client (pooled) + `pg` migration runner (unpooled); `migrations/*.sql` (6-table schema + RLS policies + `app_anon` role); placeholder `/admin/login` (admin/admin123 → `jose` cookie) in a top-level `(admin)` route group, gated in `proxy.ts` + the `(protected)` layout; provider-agnostic S3 client tested against local **s3rver** (image upload → public URL 200). **Smoke-test RLS** via `SET ROLE app_anon`: published-only reads, lead INSERT ok, lead SELECT denied. *(Neon Auth + JWT-RLS deferred.)*
+4. **Seed + public shell** — seed listings ×4 locales + mock leads/viewings → Home + Listings index (filters) + Listing detail scaffold (ISR).
+5. **Media subsystems** — gallery → `<NeighborhoodFlyover>` (MapLibre) → Spark 3DGS viewer w/ a real splat + fallbacks → 2D map.
+6. **UX polish** — Motion + Lenis + reduced-motion + View-Transition PE + micro-interactions.
+7. **Leads & contact** — forms → Server Action (Turnstile + Upstash + zod + Resend) → WhatsApp/tel/mailto → CSP + headers in `proxy.ts`.
+8. **Admin** — real listing CRUD + media manager + location picker + 3D-upload flow + clickable mock kanban & calendar.
+9. **SEO + perf pass** — metadata, hreflang, JSON-LD, sitemaps, OG; hit CWV budget.
+10. **Demo content + QA** — finalize pitch listings, hero, full QA on phone/tablet/desktop ×4 languages.
+11. **Deploy** — Neon prod branch; pick + wire a real S3 provider (R2/Supabase/Vercel Blob) via env; swap placeholder auth → Neon Auth; Vercel env + deploy; verify a Resend domain.
 
 ---
 
 ## 7. Open decisions
 
-**Resolved:**
-- **Stack override** → Neon + Neon Auth + Cloudflare R2 (applied throughout this doc).
-- **DB provisioning** → Neon already created (pooled + unpooled strings in hand). No Docker, no local DB.
+**Resolved for the demo:** Neon (provisioned); local S3 = s3rver (no account); admin auth = placeholder `/admin/login` (admin/admin123); storage code provider-agnostic. Cloud storage provider + Neon Auth chosen at deploy (M11).
 
-**Needed before / at M3:**
-1. **R2 credentials.** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, bucket name(s), and `R2_PUBLIC_BASE_URL`. I cannot do the M3 upload-flow test without these.
-2. **Admin email** for the Neon Auth single-owner allowlist (the only address allowed to sign in).
+**Needed by Milestone 4:** demo content — target city/neighborhoods, agent brand (name `mehmetvefa`?, photo, bio, phone, WhatsApp, socials), which 1–2 listings, and one real space to 3D-capture.
 
-**Needed by Milestone 4 (not now):**
-3. **Demo content.** Target city/neighborhoods (Istanbul? Antalya?), **agent brand** (name — `mehmetvefa`?, photo, bio, phone, WhatsApp number, socials), which 1–2 listings to feature, and one real space I can capture as the 3DGS tour.
+**Decide before public deploy (M11):** S3 provider (R2/Supabase/Vercel Blob); Neon Auth cutover; Vercel Pro $20/mo; Resend domain.
 
-**Decide before public deploy (Milestone 11):**
-4. **Hosting:** Vercel **Pro $20/mo** (commercial live site) vs demo-only-on-free vs self-host.
-5. **Resend domain.** Demo = agent-inbox notifications only (no domain needed). Verify the agent's domain pre-launch to enable visitor auto-replies.
-
-**My recommended defaults (proceed unless you object):**
-6. **Migrations:** raw `migrations/*.sql` + a tiny runner (RLS policies stay first-class SQL). Drizzle/node-pg-migrate available if you'd rather.
-7. TypeScript: stay on scaffold **5.x** for the demo; revisit TS 6 later.
-8. Flyover: **MapLibre live** (free, automatic) as default; Google 3D Tiles **off**; React Compiler **off** for v1.
+**Recommended defaults:** migrations = raw SQL + runner; TS 5.x; MapLibre flyover; React Compiler off.
 
 ---
 
-## 8. Top risks (carried from research)
+## 8. Top risks
 
 | Risk | Sev | Mitigation |
 |---|---|---|
-| iOS Safari silently crashes on SPZ/SOG splats (#262) | High | Serve `.ksplat` to iOS; load-timeout → fallback. |
-| Splat asset size (100s of MB) on mobile data | High | Small scenes, chunked `.RAD` streaming, explicit-tap gate. |
-| `@neondatabase/auth` is **beta** — API churn / breaking minors | Med | Pin EXACT `0.4.2-beta`; isolate all auth calls behind `src/lib/auth/*`; watch the changelog before bumping. |
-| R2 raw captures or admin uploads exposed publicly | High | Raw bucket **private**; uploads via auth-checked presigned PUT; public only via custom domain; never ship `r2.dev` to prod. |
-| Neon RLS misconfig (wrong helper / unset JWT session) lets public read drafts or write | High | Use `auth.user_id()`/`is_admin()`; smoke-test with an anon session; default-deny; re-verify after every migration. |
-| Google 3D Tiles / Veo runaway billing | High | Flagged off by default + GCP budget cap + server-side request cap. |
-| Vercel Hobby non-commercial / auto-pause on live site | High | Pro for production; Hobby only for dev/preview. |
+| iOS Safari crashes on SPZ/SOG splats (#262) | High | `.ksplat` to iOS; load-timeout → fallback. |
+| Splat asset size on mobile | High | Small scenes, chunked `.RAD` streaming, explicit-tap gate. |
+| Placeholder admin auth (admin/admin123) reaching prod | High | Demo-only behind `src/lib/auth/*`; swap to Neon Auth before any public deploy; keep `ADMIN_PASSWORD`/`ADMIN_SESSION_SECRET` out of git. |
+| Object-store blob exposure (raw captures/admin uploads public) | High | Raw prefix **private**; uploads via auth-checked presigned PUT; public reads only from the public bucket/prefix; secrets server-only. |
+| RLS misconfig lets public read drafts | High | Policies + `app_anon`; prove with `smoke-rls.mjs`; app also filters `published`; re-verify after each migration. |
+| Vercel Hobby non-commercial on live site | High | Pro for production; Hobby only for dev. |
 | Tailwind v4 + Turbopack on Windows | Med | Pin 4.3.1; `next dev --webpack` fallback documented. |
-| Free map endpoints have no SLA | Med | Self-host OpenFreeMap + Mapterhorn for production (DEM on R2). |
-| View Transitions Firefox gap | Med | Progressive enhancement, never load-bearing. |
-| Turkish glyphs drop without `latin-ext` | Med | Always subset `latin-ext`; visually verify `/tr`. |
-| Neon pooled vs unpooled mix-up (migrations on pooled fail) | Med | App runtime = pooled; **migrations/DDL = unpooled**; encode in `scripts/migrate.ts`. |
+| Neon pooled vs unpooled mix-up | Med | App = pooled; **migrations = unpooled**; encoded in `scripts/migrate.mjs`. |
+| View Transitions Firefox gap | Med | Progressive enhancement only. |
+| Turkish glyphs drop without `latin-ext` | Med | Always subset `latin-ext`; verified on `/tr`. |
 
 ---
 
-*Sources: every version and price above was verified against live npm registry / official pricing & docs pages in June 2026. Full citations and the per-subsystem deep-dive are in the workflow transcript; the Neon/R2 integration facts are in the research brief for this session.*
+*Sources verified against live npm registry / official docs in June 2026. Neon + S3 integration facts captured in this session's research brief.*
