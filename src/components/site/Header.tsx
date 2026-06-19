@@ -23,6 +23,12 @@ export async function Header() {
           <Link href="/contact" className="transition-colors hover:text-foreground">
             {t("contact")}
           </Link>
+          <Link
+            href="/book"
+            className="rounded-full border border-accent px-4 py-1.5 text-accent transition-colors hover:bg-accent hover:text-background"
+          >
+            {t("book")}
+          </Link>
         </nav>
         <LocaleSwitcher />
       </div>

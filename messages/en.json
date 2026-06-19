@@ -1,5 +1,5 @@
 {
-  "nav": { "listings": "Listings", "about": "About", "contact": "Contact" },
+  "nav": { "listings": "Listings", "about": "About", "contact": "Contact", "book": "Book" },
   "home": {
     "heroKicker": "INTERNATIONAL PROPERTY",
     "heroTitle": "Considered property, across Türkiye.",
@@ -86,7 +86,39 @@
     "whatsapp": "WhatsApp",
     "call": "Phone",
     "email": "Email",
-    "formNote": "A contact form is wired in the next step."
+    "formNote": "A contact form is wired in the next step.",
+    "bookCta": "Choose a time yourself"
+  },
+  "booking": {
+    "navLabel": "Book a visit",
+    "title": "Book an appointment",
+    "lead": "Pick a time that suits you — slots update around Mehmet's live calendar.",
+    "step1": "What would you like to book?",
+    "consultation": "Consultation",
+    "consultationMeta": "1 hour",
+    "consultationDesc": "Meet to discuss your search, budget and the market.",
+    "viewing": "Property viewing",
+    "viewingMeta": "2 hours",
+    "viewingDesc": "Visit one or more listings in person, on site.",
+    "helper": "Good to know: a single consultation takes about 1 hour. To visit listings in person, please allow at least 2 hours.",
+    "step2": "Pick a day",
+    "step3": "Pick a time",
+    "tzNote": "Times shown in Istanbul time (GMT+3).",
+    "noSlots": "No times left on this day — please try another.",
+    "step4": "Your details",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "listing": "Listing of interest (optional)",
+    "listingNone": "— none / not sure —",
+    "message": "Anything we should know? (optional)",
+    "submit": "Request appointment",
+    "submitting": "Sending…",
+    "successTitle": "Appointment requested",
+    "successBody": "Thank you — we'll confirm your appointment by email or phone shortly.",
+    "errConflict": "Sorry — that time was just taken. Please pick another slot.",
+    "errServer": "Something went wrong. Please try again.",
+    "needContact": "Add an email or phone so we can reach you."
   },
   "footer": {
     "tagline": "International luxury property consultancy.",

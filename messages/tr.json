@@ -1,5 +1,5 @@
 {
-  "nav": { "listings": "Portföy", "about": "Hakkında", "contact": "İletişim" },
+  "nav": { "listings": "Portföy", "about": "Hakkında", "contact": "İletişim", "book": "Randevu" },
   "home": {
     "heroKicker": "ULUSLARARASI GAYRİMENKUL",
     "heroTitle": "Türkiye genelinde, özenle seçilmiş mülkler.",
@@ -86,7 +86,39 @@
     "whatsapp": "WhatsApp",
     "call": "Telefon",
     "email": "E-posta",
-    "formNote": "İletişim formu bir sonraki adımda bağlanacak."
+    "formNote": "İletişim formu bir sonraki adımda bağlanacak.",
+    "bookCta": "Kendiniz bir saat seçin"
+  },
+  "booking": {
+    "navLabel": "Randevu al",
+    "title": "Randevu oluşturun",
+    "lead": "Size uygun bir zaman seçin — uygunluk Mehmet'in canlı takvimine göre güncellenir.",
+    "step1": "Ne ayırtmak istiyorsunuz?",
+    "consultation": "Danışma görüşmesi",
+    "consultationMeta": "1 saat",
+    "consultationDesc": "Aradığınız mülkü, bütçenizi ve piyasayı konuşmak için buluşun.",
+    "viewing": "Mülk gezisi",
+    "viewingMeta": "2 saat",
+    "viewingDesc": "Bir veya birkaç ilanı yerinde, bizzat gezin.",
+    "helper": "Bilginize: tek bir danışma görüşmesi yaklaşık 1 saat sürer. İlanları yerinde gezmek için lütfen en az 2 saat ayırın.",
+    "step2": "Gün seçin",
+    "step3": "Saat seçin",
+    "tzNote": "Saatler İstanbul saatine göredir (GMT+3).",
+    "noSlots": "Bu güne ait uygun saat kalmadı — lütfen başka bir gün deneyin.",
+    "step4": "Bilgileriniz",
+    "name": "Ad soyad",
+    "email": "E-posta",
+    "phone": "Telefon",
+    "listing": "İlgilendiğiniz ilan (isteğe bağlı)",
+    "listingNone": "— yok / emin değilim —",
+    "message": "Eklemek istedikleriniz (isteğe bağlı)",
+    "submit": "Randevu talep et",
+    "submitting": "Gönderiliyor…",
+    "successTitle": "Randevu talebiniz alındı",
+    "successBody": "Teşekkürler — randevunuzu kısa süre içinde e-posta veya telefonla teyit edeceğiz.",
+    "errConflict": "Üzgünüz — bu saat az önce doldu. Lütfen başka bir saat seçin.",
+    "errServer": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "needContact": "Size ulaşabilmemiz için e-posta veya telefon ekleyin."
   },
   "footer": {
     "tagline": "Uluslararası lüks gayrimenkul danışmanlığı.",
