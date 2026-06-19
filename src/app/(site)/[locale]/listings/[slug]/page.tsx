@@ -12,6 +12,29 @@ import { formatPrice, formatArea, formatNumber } from "@/lib/format";
 import { LeadForm } from "@/components/forms/LeadForm";
 import { NeighborhoodFlyover } from "@/components/maps/NeighborhoodFlyover";
 import { NeighborhoodMap2D } from "@/components/maps/NeighborhoodMap2D";
+import type { Metadata } from "next";
+import { alternates, SITE_URL } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const listing = await getListingBySlug(slug, locale);
+  if (!listing) return {};
+  return {
+    title: listing.title ?? slug,
+    description: listing.description ?? undefined,
+    alternates: alternates(locale, `/listings/${slug}`),
+    openGraph: {
+      title: listing.title ?? slug,
+      description: listing.description ?? undefined,
+      images: listing.cover_image ? [listing.cover_image] : undefined,
+      type: "website",
+    },
+  };
+}
 
 function Spec({ label, value }: { label: string; value: string }) {
   return (
@@ -86,8 +109,48 @@ export default async function ListingDetail({
     ? `https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(`${listing.title} — ${price}`)}`
     : "#";
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "RealEstateListing",
+    name: listing.title,
+    description: listing.description,
+    url: `${SITE_URL}/${locale}/listings/${listing.slug}`,
+    ...(listing.cover_image ? { image: `${SITE_URL}${listing.cover_image}` } : {}),
+    ...(listing.price != null
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: listing.price,
+            priceCurrency: listing.currency,
+          },
+        }
+      : {}),
+    ...(listing.area_m2 != null
+      ? {
+          floorSize: {
+            "@type": "QuantitativeValue",
+            value: listing.area_m2,
+            unitCode: "MTK",
+          },
+        }
+      : {}),
+    ...(listing.city
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: listing.city,
+            addressCountry: "TR",
+          },
+        }
+      : {}),
+  };
+
   return (
     <article className="mx-auto max-w-6xl px-6 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Link href="/listings" className="text-sm text-muted transition hover:text-accent">
         ← {t("detail.back")}
       </Link>

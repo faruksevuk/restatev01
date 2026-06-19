@@ -4,6 +4,18 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getAgentProfile } from "@/lib/listings";
 import { LeadForm } from "@/components/forms/LeadForm";
+import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale: locale as "tr" | "en" | "ar" | "ru", namespace: "contact" });
+  return { title: t("title"), alternates: alternates(locale, "/contact") };
+}
 
 export default async function ContactPage({
   params,

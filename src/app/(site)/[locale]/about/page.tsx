@@ -4,6 +4,18 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { getAgentProfile } from "@/lib/listings";
+import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale: locale as "tr" | "en" | "ar" | "ru", namespace: "nav" });
+  return { title: t("about"), alternates: alternates(locale, "/about") };
+}
 
 export default async function AboutPage({
   params,

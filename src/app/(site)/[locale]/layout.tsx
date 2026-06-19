@@ -7,6 +7,7 @@ import { plexSans, plexArabic, cormorant } from "@/styles/fonts";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { SITE_URL } from "@/lib/seo";
 import "../../globals.css";
 
 export function generateStaticParams() {
@@ -14,8 +15,12 @@ export function generateStaticParams() {
 }
 
 export const metadata: Metadata = {
-  title: "Premium Real Estate",
-  description: "Multilingual premium real-estate showcase.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Mehmet Vefa — Premium Real Estate",
+    template: "%s · Mehmet Vefa",
+  },
+  description: "International luxury property in Istanbul and Antalya.",
 };
 
 export default async function LocaleLayout({

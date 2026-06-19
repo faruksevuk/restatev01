@@ -3,9 +3,25 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getPublishedListings } from "@/lib/listings";
+import type { Metadata } from "next";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { FilterBar } from "@/components/listings/FilterBar";
 import { Reveal } from "@/components/motion/Reveal";
+import { alternates } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale: locale as "tr" | "en" | "ar" | "ru", namespace: "listings" });
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    alternates: alternates(locale, "/listings"),
+  };
+}
 
 export default async function ListingsPage({
   params,

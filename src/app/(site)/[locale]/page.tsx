@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -6,6 +7,27 @@ import { Link } from "@/i18n/navigation";
 import { getPublishedListings } from "@/lib/listings";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { Reveal } from "@/components/motion/Reveal";
+import { alternates } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale: locale as "tr" | "en" | "ar" | "ru", namespace: "home" });
+  return {
+    title: t("heroTitle"),
+    description: t("heroSubtitle"),
+    alternates: alternates(locale, "/"),
+    openGraph: {
+      title: t("heroTitle"),
+      description: t("heroSubtitle"),
+      images: ["/demo/hero.svg"],
+      type: "website",
+    },
+  };
+}
 
 export default async function Home({
   params,
