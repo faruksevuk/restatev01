@@ -36,6 +36,10 @@
       "transaction": "Сделка",
       "allTypes": "Все типы",
       "allTransactions": "Продажа и аренда",
+      "location": "Локация",
+      "allLocations": "Все локации",
+      "priceMax": "Цена",
+      "anyPrice": "Любая цена",
       "reset": "Сбросить"
     }
   },

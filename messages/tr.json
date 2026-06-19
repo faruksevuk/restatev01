@@ -36,6 +36,10 @@
       "transaction": "İşlem",
       "allTypes": "Tüm türler",
       "allTransactions": "Satılık ve kiralık",
+      "location": "Konum",
+      "allLocations": "Tüm konumlar",
+      "priceMax": "Fiyat",
+      "anyPrice": "Her fiyat",
       "reset": "Temizle"
     }
   },

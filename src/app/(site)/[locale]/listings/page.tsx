@@ -28,17 +28,30 @@ export default async function ListingsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ type?: string; txn?: string }>;
+  searchParams: Promise<{
+    type?: string;
+    txn?: string;
+    city?: string;
+    maxPrice?: string;
+  }>;
 }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const { type, txn } = await searchParams;
+  const { type, txn, city, maxPrice } = await searchParams;
   const t = await getTranslations();
 
   let listings = await getPublishedListings(locale);
+  const cities = [
+    ...new Set(listings.map((l) => l.city).filter(Boolean)),
+  ] as string[];
   if (type) listings = listings.filter((l) => l.property_type === type);
   if (txn) listings = listings.filter((l) => l.transaction_type === txn);
+  if (city) listings = listings.filter((l) => l.city === city);
+  if (maxPrice) {
+    const max = Number(maxPrice);
+    listings = listings.filter((l) => l.price != null && l.price <= max);
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-14">
@@ -49,7 +62,7 @@ export default async function ListingsPage({
       <p className="mt-3 max-w-xl text-muted">{t("listings.subtitle")}</p>
 
       <div className="mt-8 flex flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-center sm:justify-between">
-        <FilterBar />
+        <FilterBar cities={cities} />
         <p className="text-sm text-muted">
           {t("listings.count", { count: listings.length })}
         </p>

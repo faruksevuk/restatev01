@@ -36,6 +36,10 @@
       "transaction": "Transaction",
       "allTypes": "All types",
       "allTransactions": "Sale & rent",
+      "location": "Location",
+      "allLocations": "All locations",
+      "priceMax": "Price",
+      "anyPrice": "Any price",
       "reset": "Clear"
     }
   },

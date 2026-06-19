@@ -182,7 +182,7 @@ viewings        (lead_id fk, listing_id fk, scheduled_at, notes, status)       �
 
 ## 6. Ordered build milestones
 
-Each ends in something runnable/reviewable. **This session: 1→3, stop-and-review after each.**
+Each ends in something runnable/reviewable. **Status: M1–M9 complete (full MVP — public site, maps flyover + 2D, 3DGS tour, lead capture, admin mocks, animations, SEO). Remaining: M10 final real content (agent brand + photos + a real scan) and M11 deploy.**
 
 0. **Pre-flight:** Neon provisioned (strings in hand); local S3 = s3rver (no account); admin = placeholder. Demo content needed by M4. (Cloud storage provider + Neon Auth + hosting decided at deploy, M11.)
 1. ✅ **Scaffold** — Next 16, pinned versions, Tailwind v4 builds on Windows.

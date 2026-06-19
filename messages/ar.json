@@ -36,6 +36,10 @@
       "transaction": "المعاملة",
       "allTypes": "كل الأنواع",
       "allTransactions": "بيع وإيجار",
+      "location": "الموقع",
+      "allLocations": "كل المواقع",
+      "priceMax": "السعر",
+      "anyPrice": "أي سعر",
       "reset": "مسح"
     }
   },
