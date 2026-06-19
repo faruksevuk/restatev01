@@ -5,6 +5,7 @@ import { routing } from "@/i18n/routing";
 import { getPublishedListings } from "@/lib/listings";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { FilterBar } from "@/components/listings/FilterBar";
+import { Reveal } from "@/components/motion/Reveal";
 
 export default async function ListingsPage({
   params,
@@ -42,8 +43,10 @@ export default async function ListingsPage({
         <p className="py-24 text-center text-muted">{t("listings.empty")}</p>
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map((l) => (
-            <ListingCard key={l.id} listing={l} locale={locale} />
+          {listings.map((l, i) => (
+            <Reveal key={l.id} delay={i * 0.06}>
+              <ListingCard listing={l} locale={locale} />
+            </Reveal>
           ))}
         </div>
       )}

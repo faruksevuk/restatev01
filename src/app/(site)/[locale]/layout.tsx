@@ -6,6 +6,7 @@ import { routing } from "@/i18n/routing";
 import { plexSans, plexArabic, cormorant } from "@/styles/fonts";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 import "../../globals.css";
 
 export function generateStaticParams() {
@@ -42,7 +43,9 @@ export default async function LocaleLayout({
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider messages={messages}>
           <Header />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1">
+            <MotionProvider>{children}</MotionProvider>
+          </main>
           <Footer />
         </NextIntlClientProvider>
       </body>

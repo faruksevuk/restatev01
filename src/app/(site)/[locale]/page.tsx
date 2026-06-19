@@ -5,6 +5,7 @@ import { routing } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { getPublishedListings } from "@/lib/listings";
 import { ListingCard } from "@/components/listings/ListingCard";
+import { Reveal } from "@/components/motion/Reveal";
 
 export default async function Home({
   params,
@@ -68,16 +69,18 @@ export default async function Home({
           </Link>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {listings.map((l) => (
-            <ListingCard key={l.id} listing={l} locale={locale} />
+          {listings.map((l, i) => (
+            <Reveal key={l.id} delay={i * 0.08}>
+              <ListingCard listing={l} locale={locale} />
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section className="border-y border-border bg-card/40">
         <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 sm:grid-cols-3">
-          {valueProps.map((k) => (
-            <div key={k} className="flex flex-col gap-3">
+          {valueProps.map((k, i) => (
+            <Reveal key={k} delay={i * 0.1} className="flex flex-col gap-3">
               <div className="h-px w-10 bg-accent" />
               <h3 className="text-xl">
                 {t(`home.valueProps.${k}.title` as "home.valueProps.tours.title")}
@@ -85,7 +88,7 @@ export default async function Home({
               <p className="text-sm text-muted">
                 {t(`home.valueProps.${k}.desc` as "home.valueProps.tours.desc")}
               </p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
