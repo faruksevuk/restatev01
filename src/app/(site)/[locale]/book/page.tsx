@@ -9,6 +9,10 @@ import { getPublishedListings } from "@/lib/listings";
 import { bookableDates, istanbulToday } from "@/lib/scheduling";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 
+// Availability and the visible date range depend on "now" and the live
+// calendar, so this page must render per request (never prerendered at build).
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   params,
 }: {
