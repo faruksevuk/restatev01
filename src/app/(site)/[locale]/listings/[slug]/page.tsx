@@ -9,6 +9,7 @@ import {
   getAgentProfile,
 } from "@/lib/listings";
 import { formatPrice, formatArea, formatNumber } from "@/lib/format";
+import { LeadForm } from "@/components/forms/LeadForm";
 
 function Spec({ label, value }: { label: string; value: string }) {
   return (
@@ -218,7 +219,7 @@ export default async function ListingDetail({
               <p className="text-xs text-muted">{agent?.title}</p>
             </div>
           </div>
-          <div className="mt-5 flex flex-col gap-3">
+          <div className="mt-5 flex flex-col gap-4">
             <a
               href={waHref}
               target="_blank"
@@ -227,19 +228,10 @@ export default async function ListingDetail({
             >
               {t("detail.whatsapp")}
             </a>
-            <button
-              type="button"
-              className="rounded-lg bg-accent px-4 py-3 font-medium text-background transition hover:opacity-90"
-            >
-              {t("detail.requestViewing")}
-            </button>
-            <button
-              type="button"
-              className="rounded-lg border border-border px-4 py-3 transition hover:border-accent"
-            >
-              {t("detail.consultation")}
-            </button>
-            <p className="text-center text-xs text-muted">{t("detail.formMockNote")}</p>
+            <div className="border-t border-border pt-4">
+              <p className="mb-3 text-sm font-medium">{t("detail.requestViewing")}</p>
+              <LeadForm intent="viewing" listingId={listing.id} />
+            </div>
           </div>
         </aside>
       </div>

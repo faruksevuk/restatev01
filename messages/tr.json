@@ -83,5 +83,32 @@
     "tagline": "Uluslararası lüks gayrimenkul danışmanlığı.",
     "rights": "Tüm hakları saklıdır."
   },
-  "localeSwitcher": { "label": "Dil" }
+  "localeSwitcher": { "label": "Dil" },
+  "form": {
+    "name": "Adınız",
+    "email": "E-posta",
+    "phone": "Telefon",
+    "message": "Mesajınız",
+    "preferredDate": "Tercih edilen tarih",
+    "consent": "İletişim kurulmasını kabul ediyorum —",
+    "privacyLink": "gizlilik politikası",
+    "consentRequired": "Devam etmek için onay gerekli.",
+    "needContact": "Lütfen e-posta veya telefon girin.",
+    "submit": "Gönder",
+    "sending": "Gönderiliyor…",
+    "success": "Teşekkürler — en kısa sürede dönüş yapılacak.",
+    "serverError": "Bir hata oluştu, lütfen tekrar deneyin.",
+    "intentLabel": "Talep türü",
+    "intent": {
+      "viewing": "Randevu talebi",
+      "consultation": "Danışmanlık",
+      "listing_request": "Mülkümü listele"
+    }
+  },
+  "privacy": {
+    "title": "Gizlilik",
+    "intro": "Verilerinizi nasıl işliyoruz.",
+    "p1": "Bu form aracılığıyla paylaştığınız bilgiler yalnızca talebinize yanıt vermek için kullanılır; üçüncü taraflarla paylaşılmaz veya satılmaz.",
+    "p2": "KVKK ve GDPR kapsamında verilerinize erişme, düzeltme ve silme haklarına sahipsiniz. Bu haklar için bizimle iletişime geçebilirsiniz."
+  }
 }

@@ -3,6 +3,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getAgentProfile } from "@/lib/listings";
+import { LeadForm } from "@/components/forms/LeadForm";
 
 export default async function ContactPage({
   params,
@@ -48,7 +49,9 @@ export default async function ContactPage({
           </a>
         )}
       </div>
-      <p className="mt-6 text-xs text-muted">{t("contact.formNote")}</p>
+      <div className="mt-10 border-t border-border pt-8">
+        <LeadForm intent="consultation" selectableIntent />
+      </div>
     </div>
   );
 }

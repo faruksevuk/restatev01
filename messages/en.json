@@ -83,5 +83,32 @@
     "tagline": "International luxury property consultancy.",
     "rights": "All rights reserved."
   },
-  "localeSwitcher": { "label": "Language" }
+  "localeSwitcher": { "label": "Language" },
+  "form": {
+    "name": "Your name",
+    "email": "Email",
+    "phone": "Phone",
+    "message": "Your message",
+    "preferredDate": "Preferred date",
+    "consent": "I agree to be contacted —",
+    "privacyLink": "privacy policy",
+    "consentRequired": "Consent is required to continue.",
+    "needContact": "Please provide an email or phone.",
+    "submit": "Send",
+    "sending": "Sending…",
+    "success": "Thank you — we'll be in touch shortly.",
+    "serverError": "Something went wrong, please try again.",
+    "intentLabel": "Request type",
+    "intent": {
+      "viewing": "Request a viewing",
+      "consultation": "Consultation",
+      "listing_request": "List my property"
+    }
+  },
+  "privacy": {
+    "title": "Privacy",
+    "intro": "How we handle your data.",
+    "p1": "Information you share through this form is used solely to respond to your enquiry, and is never sold or shared with third parties.",
+    "p2": "Under KVKK and GDPR you have the right to access, correct and delete your data. Contact us to exercise these rights."
+  }
 }

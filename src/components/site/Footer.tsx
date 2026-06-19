@@ -21,6 +21,9 @@ export async function Footer() {
           <Link href="/contact" className="hover:text-accent">
             {t("nav.contact")}
           </Link>
+          <Link href="/privacy" className="hover:text-accent">
+            {t("privacy.title")}
+          </Link>
         </nav>
       </div>
       <div className="border-t border-border">
