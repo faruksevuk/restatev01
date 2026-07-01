@@ -5,28 +5,11 @@ import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-async function notifyAgent(propertyId: string, name: string, phone: string, message: string | null, title: string) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return; // email notification dormant until configured
-  const supabase = createPublicClient();
-  const { data: email } = await supabase.rpc("agent_email_for_property", {
-    p_property_id: propertyId,
-  });
-  if (!email) return;
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.RESEND_FROM ?? "emlak <onboarding@resend.dev>",
-      to: [email],
-      subject: `Yeni talep · ${title}`,
-      text: `İlanınıza yeni bir talep geldi.\n\nAd: ${name}\nTelefon: ${phone}\nMesaj: ${message ?? "-"}`,
-    }),
-  }).catch(() => {});
-}
+// NOTE: agent email notification (Resend) is intentionally NOT done here. The
+// web app has only the public anon key, and reading an agent's email requires
+// elevated access (agent_email_for_property is now service_role-only). The lead
+// lands in the agent's panel immediately; email notification will be delivered
+// from a service-role context (worker / DB trigger + pg_net) — tracked for M-later.
 
 export async function POST(request: Request) {
   // 5 lead submissions / 10 min / IP.
@@ -47,7 +30,7 @@ export async function POST(request: Request) {
   // Resolve the owning agent from the PUBLISHED property (RLS + explicit check).
   const { data: prop } = await supabase
     .from("properties")
-    .select("agent_id, title")
+    .select("agent_id")
     .eq("id", parsed.data.property_id)
     .eq("status", "published")
     .maybeSingle();
@@ -67,20 +50,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "insert_failed" }, { status: 500 });
   }
 
-  // Fire-and-forget: analytics event + agent notification.
-  await supabase.from("analytics_events").insert({
-    type: "lead",
-    property_id: parsed.data.property_id,
-    agent_id: prop.agent_id,
-    meta: {} as never,
-  });
-  await notifyAgent(
-    parsed.data.property_id,
-    parsed.data.name,
-    parsed.data.phone,
-    parsed.data.message ?? null,
-    prop.title,
-  );
+  // True fire-and-forget: a failed analytics write must never fail the lead.
+  void supabase
+    .from("analytics_events")
+    .insert({
+      type: "lead",
+      property_id: parsed.data.property_id,
+      agent_id: prop.agent_id,
+      meta: {} as never,
+    })
+    .then(() => {}, () => {});
 
   return NextResponse.json({ ok: true });
 }

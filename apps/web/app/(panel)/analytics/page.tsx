@@ -25,6 +25,9 @@ export default async function AnalyticsPage() {
     supabase
       .from("analytics_events")
       .select("type, property_id, ts, meta")
+      // Exclude web-vital rows server-side so the 5000-row window holds real
+      // events (web-vitals are stored as page_view + meta.web_vital).
+      .filter("meta->>web_vital", "is", null)
       .order("ts", { ascending: false })
       .limit(5000),
     supabase.from("properties").select("id, title, slug"),

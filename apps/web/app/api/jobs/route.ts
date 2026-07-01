@@ -70,6 +70,10 @@ export async function POST(request: Request) {
     .select("id, state")
     .single();
   if (error) {
+    // Concurrent request lost the race to the partial unique index.
+    if (error.code === "23505") {
+      return NextResponse.json({ error: "already_processing" }, { status: 409 });
+    }
     return NextResponse.json({ error: "create_failed" }, { status: 500 });
   }
 

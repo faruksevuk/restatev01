@@ -48,13 +48,16 @@ export function ResultsMap({ points }: { points: Point[] }) {
         el.title = p.title;
         el.style.cssText =
           "display:block;width:18px;height:18px;border-radius:50%;background:#5f8471;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer";
+        // Build the popup via DOM (textContent) — never interpolate the
+        // agent-controlled title into raw HTML (XSS).
+        const link = document.createElement("a");
+        link.href = `/p/${encodeURIComponent(p.slug)}`;
+        link.textContent = p.title;
+        link.style.cssText =
+          "font-weight:600;color:#211e19;text-decoration:none";
         new maplibregl.Marker({ element: el })
           .setLngLat([p.lng, p.lat])
-          .setPopup(
-            new maplibregl.Popup({ offset: 16 }).setHTML(
-              `<a href="/p/${p.slug}" style="font-weight:600;color:#211e19;text-decoration:none">${p.title}</a>`,
-            ),
-          )
+          .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(link))
           .addTo(map);
         bounds.extend([p.lng, p.lat]);
       }

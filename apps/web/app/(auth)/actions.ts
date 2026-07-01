@@ -6,6 +6,12 @@ import { createServerSupabase } from "@emlak/db/server";
 
 export type AuthState = { error?: string; message?: string };
 
+/** Only accept a same-origin relative path (blocks open-redirect via `next`). */
+function safeNext(raw: FormDataEntryValue | null): string {
+  const v = typeof raw === "string" ? raw : "";
+  return /^\/(?!\/)/.test(v) ? v : "/dashboard";
+}
+
 const credentials = z.object({
   email: z.string().email("Geçerli bir e-posta giriniz"),
   password: z.string().min(8, "Şifre en az 8 karakter olmalı"),
@@ -33,8 +39,7 @@ export async function signIn(
     return { error: "E-posta veya şifre hatalı." };
   }
 
-  const next = (formData.get("next") as string) || "/dashboard";
-  redirect(next);
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function signUp(

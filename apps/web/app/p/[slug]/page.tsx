@@ -154,7 +154,14 @@ export default async function PublicPropertyPage({
     <div className="min-h-dvh">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          // Escape < > & so agent-controlled title/description can't break out
+          // of the script tag (</script> XSS). Safe in application/ld+json.
+          __html: JSON.stringify(jsonLd)
+            .replace(/</g, "\\u003c")
+            .replace(/>/g, "\\u003e")
+            .replace(/&/g, "\\u0026")
+        }}
       />
       <TrackView propertyId={property.id} />
 

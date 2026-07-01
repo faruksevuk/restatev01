@@ -43,6 +43,10 @@ export async function createProperty(input: PropertyInput) {
     throw new Error(error?.message ?? "İlan oluşturulamadı");
   }
 
+  if (!id) {
+    throw new Error("İlan oluşturulamadı: benzersiz bağlantı üretilemedi.");
+  }
+
   revalidatePath("/properties");
   redirect(`/properties/${id}`);
 }

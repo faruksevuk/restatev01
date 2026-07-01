@@ -47,7 +47,13 @@ export async function processJob(job: Job): Promise<void> {
     if (!env.MOCK) {
       if (!job.source_video_url) throw new Error("job has no source video");
       const url = await signedVideoUrl(job.source_video_url);
-      const res = await withTimeout(fetch(url), env.TIMEOUTS.fetch, "fetch");
+      // AbortSignal.timeout cancels the socket on timeout (no leaked connection).
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(env.TIMEOUTS.fetch),
+      });
+      if (!res.ok) {
+        throw new Error(`video fetch failed: ${res.status} ${res.statusText}`);
+      }
       const buf = Buffer.from(await res.arrayBuffer());
       const videoPath = join(work, "input.mp4");
       await writeFile(videoPath, buf);
@@ -100,7 +106,11 @@ export async function processJob(job: Job): Promise<void> {
       const bytes = await readFile(sogPath);
       const qaPass = bytes.byteLength > 0 && bytes.byteLength <= env.SPLAT_BUDGET_BYTES;
       const key = `${job.agent_id}/${job.property_id}/tour-${job.id}.sog`;
-      const splatUrl = await uploadSplat(key, bytes, "application/octet-stream");
+      const splatUrl = await withTimeout(
+        uploadSplat(key, bytes, "application/octet-stream"),
+        env.TIMEOUTS.qa,
+        "qa-upload",
+      );
       result = {
         splatUrl,
         gaussianCount: null,
@@ -113,7 +123,7 @@ export async function processJob(job: Job): Promise<void> {
     }
 
     // 6) publish
-    await publishTour(job, result);
+    await withTimeout(publishTour(job, result), env.TIMEOUTS.publish, "publish");
     await setState(job.id, "ready", 100);
   } finally {
     await rm(work, { recursive: true, force: true }).catch(() => {});

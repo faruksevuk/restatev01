@@ -21,34 +21,45 @@ export async function setState(
   state: JobState,
   progress?: number,
 ) {
-  await admin
+  const { error } = await admin
     .from("jobs")
     .update({ state, ...(progress != null ? { progress } : {}) })
     .eq("id", jobId);
+  if (error) throw new Error(`setState(${state}) failed: ${error.message}`);
 }
 
 export async function setProgress(jobId: string, progress: number) {
-  await admin.from("jobs").update({ progress }).eq("id", jobId);
+  const { error } = await admin
+    .from("jobs")
+    .update({ progress })
+    .eq("id", jobId);
+  if (error) throw new Error(`setProgress failed: ${error.message}`);
 }
 
 /** Touch the job so the stale-reclaim (claim_job) doesn't steal a live job. */
 export async function heartbeat(jobId: string) {
-  await admin
+  const { error } = await admin
     .from("jobs")
     .update({ updated_at: new Date().toISOString() })
     .eq("id", jobId);
+  if (error) throw new Error(`heartbeat failed: ${error.message}`);
 }
 
 /** Dead-letter: mark the job failed with a clear reason (FR-3). */
 export async function failJob(jobId: string, reason: string) {
-  await admin
+  const { error } = await admin
     .from("jobs")
     .update({ state: "failed", error: reason.slice(0, 500) })
     .eq("id", jobId);
+  if (error) throw new Error(`failJob failed: ${error.message}`);
 }
 
 export async function incrementRetries(jobId: string, retries: number) {
-  await admin.from("jobs").update({ retries }).eq("id", jobId);
+  const { error } = await admin
+    .from("jobs")
+    .update({ retries })
+    .eq("id", jobId);
+  if (error) throw new Error(`incrementRetries failed: ${error.message}`);
 }
 
 /** Download the source capture video to a local path via a signed URL. */
@@ -84,20 +95,29 @@ export async function publishTour(job: Job, result: {
   qaPass: boolean;
 }) {
   if (result.splatUrl) {
-    await admin.from("tours").insert({
-      property_id: job.property_id,
-      job_id: job.id,
-      agent_id: job.agent_id,
-      splat_url: result.splatUrl,
-      gaussian_count: result.gaussianCount,
-      file_bytes: result.fileBytes,
-      qa_status: result.qaPass ? "pass" : "fail",
-    });
+    // Upsert on job_id so a retry/stale-reclaim re-run updates the same tours
+    // row instead of inserting a duplicate (idempotent publish).
+    const { error } = await admin
+      .from("tours")
+      .upsert(
+        {
+          property_id: job.property_id,
+          job_id: job.id,
+          agent_id: job.agent_id,
+          splat_url: result.splatUrl,
+          gaussian_count: result.gaussianCount,
+          file_bytes: result.fileBytes,
+          qa_status: result.qaPass ? "pass" : "fail",
+        },
+        { onConflict: "job_id" },
+      );
+    if (error) throw new Error(`publishTour failed: ${error.message}`);
   }
-  await admin
+  const { error: pErr } = await admin
     .from("properties")
     .update({ has_tour: result.qaPass })
     .eq("id", job.property_id);
+  if (pErr) throw new Error(`has_tour update failed: ${pErr.message}`);
 }
 
 export type { Job };
