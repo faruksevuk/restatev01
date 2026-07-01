@@ -42,3 +42,6 @@ test-results/
 # vercel
 .vercel
 .env*.local
+
+# local screenshot script (not committed)
+_shots.mjs

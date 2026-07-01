@@ -1,0 +1,59 @@
+"use client";
+
+import { useActionState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { signIn, type AuthState } from "@/app/(auth)/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+
+export function LoginForm() {
+  const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
+  const next = useSearchParams().get("next") ?? "/dashboard";
+
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next} />
+
+      <Field label="E-posta" htmlFor="email">
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="ornek@emlak.com"
+          required
+        />
+      </Field>
+
+      <Field label="Şifre" htmlFor="password">
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="••••••••"
+          required
+        />
+      </Field>
+
+      {state.error ? (
+        <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          {state.error}
+        </p>
+      ) : null}
+
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? "Giriş yapılıyor…" : "Giriş yap"}
+      </Button>
+
+      <p className="pt-1 text-center text-sm text-muted">
+        Hesabın yok mu?{" "}
+        <Link href="/register" className="text-accent hover:text-accent-strong">
+          Kayıt ol
+        </Link>
+      </p>
+    </form>
+  );
+}
