@@ -1,11 +1,10 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Phone, MapPin, Home, Ruler, DoorOpen, Tag } from "lucide-react";
 import { createPublicClient } from "@emlak/db/public";
 import { Wordmark } from "@/components/brand";
-import { TourFrame } from "@/components/tour-frame";
+import { TourHero } from "@/components/public/tour-hero";
 import { PropertyGallery } from "@/components/public/property-gallery";
 import { LazyMap } from "@/components/public/lazy-map";
 import { ShareButton } from "@/components/public/share-button";
@@ -40,7 +39,17 @@ const getProperty = cache(async (slug: string) => {
     .eq("property_id", data.id)
     .order("sort_order", { ascending: true });
 
-  return { property: data, media: media ?? [] };
+  // FR-4: only a QA-passing tour is shown; otherwise photo fallback.
+  const { data: tour } = await supabase
+    .from("tours")
+    .select("splat_url")
+    .eq("property_id", data.id)
+    .eq("qa_status", "pass")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return { property: data, media: media ?? [], tourUrl: tour?.splat_url ?? null };
 });
 
 function priceText(price: number | null, currency: string) {
@@ -91,7 +100,7 @@ export default async function PublicPropertyPage({
   const result = await getProperty(slug);
   if (!result) notFound();
 
-  const { property, media } = result;
+  const { property, media, tourUrl } = result;
   const agent = property.agent as {
     full_name: string;
     phone: string | null;
@@ -156,30 +165,13 @@ export default async function PublicPropertyPage({
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
-        {/* Hero — tour when available (M3), else photo fallback, else placeholder */}
-        {heroImage ? (
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-line bg-surface-2 shadow-card">
-            <Image
-              src={heroImage}
-              alt={property.title}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 1024px"
-              className="object-cover"
-            />
-            <div className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/40 px-2.5 py-1 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-strong" />
-              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
-                {property.has_tour ? "3B Tur" : "Fotoğraf"}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <TourFrame
-            className="aspect-[16/9]"
-            caption="Bu ilan için 3B tur hazırlanıyor."
-          />
-        )}
+        {/* Hero — 3D tour (FR-5) with graceful photo fallback (FR-4) */}
+        <TourHero
+          tourUrl={tourUrl}
+          image={heroImage}
+          propertyId={property.id}
+          title={property.title}
+        />
 
         {/* Title + location */}
         <div className="mt-6">

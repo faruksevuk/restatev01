@@ -1,29 +1,65 @@
 import "dotenv/config";
-import { createAdminClient } from "@emlak/db/admin";
+import { env, assertConfigured } from "./env.js";
+import { claimJob, failJob, setState, incrementRetries } from "./supabase.js";
+import { processJob } from "./pipeline.js";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Splat pipeline worker (skeleton — M0).
- *
- * This process runs on the GPU host (RunPod), NEVER on Vercel. For M0 it only
- * proves it can boot and reach Supabase with the service-role key. The real
- * job-claiming loop (SELECT ... FOR UPDATE SKIP LOCKED) and the staged
- * ffmpeg → COLMAP → gsplat → splat-transform pipeline land in M3 (FR-3).
+ * Splat pipeline worker (FR-3). Runs on the GPU host (own machine or a rented
+ * pod), NEVER on Vercel. Claims one queued job at a time, runs the staged
+ * pipeline, and applies bounded retries with a dead-letter terminal state.
  */
 async function main() {
-  console.log("[worker] emlak-platform splat worker booting…");
+  assertConfigured();
+  console.log(
+    `[worker] up · mode=${env.MOCK ? "MOCK (no GPU)" : "GPU"} · poll=${env.POLL_INTERVAL_MS}ms`,
+  );
 
-  const supabase = createAdminClient();
-
-  // M0 connectivity check: round-trip the health RPC with the service role.
-  const { data, error } = await supabase.rpc("health");
-  if (error) {
-    console.error("[worker] Supabase health check FAILED:", error.message);
-    process.exitCode = 1;
-    return;
+  // graceful shutdown
+  let stopping = false;
+  for (const sig of ["SIGINT", "SIGTERM"]) {
+    process.on(sig, () => {
+      console.log(`[worker] ${sig} — finishing current job then exiting`);
+      stopping = true;
+    });
   }
 
-  console.log(`[worker] Supabase reachable — health() → ${data}`);
-  console.log("[worker] No job loop yet (M0). Idle.");
+  while (!stopping) {
+    let job;
+    try {
+      job = await claimJob();
+    } catch (e) {
+      console.error("[worker] claim error:", e);
+      await sleep(env.POLL_INTERVAL_MS);
+      continue;
+    }
+
+    if (!job) {
+      await sleep(env.POLL_INTERVAL_MS);
+      continue;
+    }
+
+    console.log(`[worker] claimed job ${job.id} (property ${job.property_id})`);
+    try {
+      await processJob(job);
+      console.log(`[worker] job ${job.id} → ready`);
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : String(e);
+      const retries = (job.retries ?? 0) + 1;
+      if (retries <= env.MAX_RETRIES) {
+        console.warn(`[worker] job ${job.id} failed (${reason}); retry ${retries}/${env.MAX_RETRIES}`);
+        await incrementRetries(job.id, retries);
+        await sleep(2000 * retries); // linear backoff
+        await setState(job.id, "queued"); // re-queue for another claim
+      } else {
+        console.error(`[worker] job ${job.id} dead-lettered: ${reason}`);
+        await failJob(job.id, reason);
+      }
+    }
+  }
+
+  console.log("[worker] stopped.");
 }
 
 main().catch((err) => {

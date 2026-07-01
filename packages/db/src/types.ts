@@ -510,6 +510,10 @@ export type Database = {
         Args: { p_property_id: string };
         Returns: string;
       };
+      claim_job: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database["public"]["Tables"]["jobs"]["Row"];
+      };
     };
     Enums: {
       analytics_type: "page_view" | "tour_open" | "lead" | "share";

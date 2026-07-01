@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/panel/page-header";
 import { PropertyForm } from "@/components/panel/property-form";
 import { PhotoManager } from "@/components/panel/photo-manager";
 import { PublishBar } from "@/components/panel/publish-bar";
+import { CaptureTour } from "@/components/panel/capture-tour";
 
 export const metadata: Metadata = { title: "İlanı düzenle" };
 export const dynamic = "force-dynamic";
@@ -30,6 +31,14 @@ export default async function EditPropertyPage({
     .eq("property_id", id)
     .order("sort_order", { ascending: true });
 
+  const { data: job } = await supabase
+    .from("jobs")
+    .select("id, state, progress, error")
+    .eq("property_id", id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -41,6 +50,14 @@ export default async function EditPropertyPage({
         propertyId={property.id}
         slug={property.slug}
         status={property.status}
+        siteUrl={siteUrl}
+      />
+
+      <CaptureTour
+        propertyId={property.id}
+        slug={property.slug}
+        initialJob={job ?? null}
+        hasTour={property.has_tour}
         siteUrl={siteUrl}
       />
 
