@@ -8,9 +8,12 @@ import { cn } from "@emlak/ui/cn";
 export function Wordmark({
   className,
   href = "/",
+  onDark = false,
 }: {
   className?: string;
   href?: string;
+  /** Flip the wordmark text to light ink for placement on dark surfaces. */
+  onDark?: boolean;
 }) {
   return (
     <Link
@@ -23,7 +26,12 @@ export function Wordmark({
         <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-accent" />
       </span>
       <span className="flex items-baseline gap-1.5">
-        <span className="font-display text-lg font-semibold tracking-tight text-ink">
+        <span
+          className={cn(
+            "font-display text-lg font-semibold tracking-tight",
+            onDark ? "text-[var(--color-dark-ink)]" : "text-ink",
+          )}
+        >
           emlak
         </span>
         <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">

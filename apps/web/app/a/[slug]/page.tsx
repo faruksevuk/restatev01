@@ -6,6 +6,9 @@ import { Building2 } from "lucide-react";
 import { createPublicClient } from "@emlak/db/public";
 import { Wordmark } from "@/components/brand";
 import { PropertyCard, type CardProperty } from "@/components/public/property-card";
+import { StaggerGroup } from "@/components/motion/stagger-group";
+import { RevealItem } from "@/components/motion/reveal";
+import { CountUp } from "@/components/motion/count-up";
 
 export const revalidate = 60;
 
@@ -96,8 +99,8 @@ export default async function AgentProfilePage({
             ) : null}
           </div>
           <div className="text-right">
-            <p className="font-display text-3xl font-semibold tabular-nums text-ink">
-              {properties.length}
+            <p className="font-display text-4xl font-bold tabular-nums text-ink">
+              <CountUp to={properties.length} />
             </p>
             <p className="text-xs uppercase tracking-wider text-faint">İlan</p>
           </div>
@@ -115,11 +118,13 @@ export default async function AgentProfilePage({
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" gap={0.06}>
               {properties.map((p) => (
-                <PropertyCard key={p.slug} p={p} />
+                <RevealItem key={p.slug}>
+                  <PropertyCard p={p} />
+                </RevealItem>
               ))}
-            </div>
+            </StaggerGroup>
           )}
         </section>
       </main>

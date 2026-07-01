@@ -71,7 +71,18 @@ export async function signUp(
     redirect("/dashboard");
   }
 
-  // Email confirmation required.
+  // No session yet. Accounts are auto-confirmed at the DB level (migration
+  // 0012), so an immediate password sign-in establishes the session even when
+  // GoTrue's "Confirm email" flag withholds one from signUp.
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
+  if (!signInError) {
+    redirect("/dashboard");
+  }
+
+  // Confirmation genuinely required (trigger absent) — fall back to email flow.
   return {
     message:
       "Hesabın oluşturuldu. Girişi tamamlamak için e-postandaki bağlantıyı onayla.",

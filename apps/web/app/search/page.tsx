@@ -9,6 +9,8 @@ import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { PropertyCard, type CardProperty } from "@/components/public/property-card";
 import { ResultsMap } from "@/components/public/results-map";
+import { StaggerGroup } from "@/components/motion/stagger-group";
+import { RevealItem } from "@/components/motion/reveal";
 
 export const metadata: Metadata = {
   title: "İlan ara",
@@ -155,11 +157,13 @@ export default async function SearchPage({
           </div>
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" gap={0.06}>
               {list.map((p) => (
-                <PropertyCard key={p.slug} p={p} />
+                <RevealItem key={p.slug}>
+                  <PropertyCard p={p} />
+                </RevealItem>
               ))}
-            </div>
+            </StaggerGroup>
             {mapPoints.length > 0 ? (
               <section className="mt-10">
                 <h2 className="mb-3 font-display text-lg font-semibold text-ink">

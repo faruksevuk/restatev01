@@ -12,6 +12,9 @@ import { createServerSupabase } from "@emlak/db/server";
 import { PageHeader } from "@/components/panel/page-header";
 import { Button } from "@/components/ui/button";
 import { TourFrame } from "@/components/tour-frame";
+import { StaggerGroup } from "@/components/motion/stagger-group";
+import { RevealItem } from "@/components/motion/reveal";
+import { CountUp } from "@/components/motion/count-up";
 
 export const metadata: Metadata = { title: "Panel" };
 export const dynamic = "force-dynamic";
@@ -69,24 +72,26 @@ export default async function DashboardPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <StaggerGroup className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
-          <div
+          <RevealItem
             key={label}
-            className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5"
+            className="rounded-[22px] border border-line bg-surface p-5 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-faint">
+              <span className="text-xs font-semibold uppercase tracking-wider text-faint">
                 {label}
               </span>
-              <Icon className="h-4 w-4 text-accent/80" />
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
+                <Icon className="h-4 w-4" />
+              </span>
             </div>
-            <p className="mt-3 font-display text-3xl font-semibold tabular-nums text-ink">
-              {value}
+            <p className="mt-3 font-display text-4xl font-bold tabular-nums text-ink">
+              <CountUp to={value} />
             </p>
-          </div>
+          </RevealItem>
         ))}
-      </div>
+      </StaggerGroup>
 
       {c.properties === 0 ? (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
