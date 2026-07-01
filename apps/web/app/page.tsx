@@ -10,7 +10,12 @@ export default function Home() {
       <header className="px-6 py-5">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
           <Wordmark />
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-1 sm:gap-2">
+            <Link href="/search">
+              <Button variant="ghost" size="sm">
+                Keşfet
+              </Button>
+            </Link>
             <Link href="/login">
               <Button variant="ghost" size="sm">
                 Giriş

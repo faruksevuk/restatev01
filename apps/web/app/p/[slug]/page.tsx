@@ -1,4 +1,5 @@
 import { cache } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Phone, MapPin, Home, Ruler, DoorOpen, Tag } from "lucide-react";
@@ -256,6 +257,14 @@ export default async function PublicPropertyPage({
                     {agent.phone}
                   </a>
                 ) : null}
+                <div className="mt-3">
+                  <Link
+                    href={`/a/${agent.slug}`}
+                    className="text-sm text-accent hover:text-accent-strong"
+                  >
+                    Danışmanın diğer ilanları →
+                  </Link>
+                </div>
               </>
             ) : null}
           </div>
