@@ -2,44 +2,49 @@
 
 /* ===========================================================================
    emlak-platform design system
-   Direction: editorial real-estate premium.
-   - Base: near-black architectural charcoal
-   - Text: warm ivory / muted stone
-   - Accent: champagne gold (single, disciplined)
+   Direction: light, calm, premium real-estate editorial.
+   - Base: warm ivory "paper"
+   - Surfaces: clean white with soft warm borders + gentle shadow
+   - Text: warm charcoal / soft stone
+   - Accent: calm sage green (easing, natural, distinct)
    - Type: Fraunces (display serif) + Inter (body sans)
    =========================================================================== */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 
-  --color-base: #0b0b0c;
-  --color-surface: #141416;
-  --color-surface-2: #1b1b1e;
-  --color-line: #2a2a2e;
-  --color-line-soft: #202024;
-  --color-ink: #f6f4ef;
-  --color-muted: #9a9aa2;
-  --color-faint: #6b6b73;
+  --color-base: #f4f2ec;
+  --color-surface: #ffffff;
+  --color-surface-2: #faf8f2;
+  --color-line: #e7e2d6;
+  --color-line-soft: #efebe1;
+  --color-ink: #211e19;
+  --color-muted: #6b6558;
+  --color-faint: #9a9384;
 
-  --color-accent: #d8a657;
-  --color-accent-strong: #e6b972;
-  --color-accent-dim: #a97f3d;
+  --color-accent: #5f8471;
+  --color-accent-strong: #4c6b5b;
+  --color-accent-dim: #89a495;
+  --color-on-accent: #ffffff;
 
-  --color-success: #6fbf8b;
-  --color-danger: #e06a5a;
+  --color-success: #4c6b5b;
+  --color-danger: #c05543;
+
+  --shadow-card: 0 1px 2px rgba(33, 30, 25, 0.04), 0 8px 24px -12px rgba(33, 30, 25, 0.12);
+  --shadow-soft: 0 1px 2px rgba(33, 30, 25, 0.05);
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   background-color: var(--color-base);
   color: var(--color-ink);
-  /* Subtle architectural depth — a faint warm glow from the top. */
+  /* Soft, warm ambient light from the top — barely-there depth. */
   background-image:
-    radial-gradient(1200px 600px at 50% -10%, rgba(216, 166, 87, 0.06), transparent 70%),
-    radial-gradient(800px 400px at 100% 0%, rgba(216, 166, 87, 0.03), transparent 60%);
+    radial-gradient(1100px 520px at 50% -8%, rgba(95, 132, 113, 0.07), transparent 68%),
+    radial-gradient(760px 380px at 100% 0%, rgba(95, 132, 113, 0.04), transparent 60%);
   background-attachment: fixed;
 }
 
@@ -53,7 +58,7 @@ body {
 /* Utility: hairline label used across the product */
 .eyebrow {
   font-size: 0.72rem;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--color-faint);
 }

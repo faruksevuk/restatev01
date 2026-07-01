@@ -82,7 +82,7 @@ export default function Home() {
           ].map(({ icon: Icon, title, body }) => (
             <div
               key={title}
-              className="rounded-2xl border border-line bg-surface/40 p-6"
+              className="rounded-2xl border border-line bg-surface p-6 shadow-soft"
             >
               <span className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-surface text-accent">
                 <Icon className="h-5 w-5" />

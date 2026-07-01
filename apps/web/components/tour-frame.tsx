@@ -20,17 +20,17 @@ export function TourFrame({
   return (
     <div
       className={cn(
-        "group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-surface",
+        "group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-surface-2 shadow-card",
         className,
       )}
     >
       {/* Depth: layered radial + perspective grid to suggest a walkable space */}
-      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_-10%,rgba(216,166,87,0.14),transparent_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_-10%,rgba(95,132,113,0.16),transparent_62%)]" />
       <div
-        className="absolute inset-0 opacity-[0.14]"
+        className="absolute inset-0 opacity-[0.5]"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(246,244,239,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(246,244,239,0.4) 1px, transparent 1px)",
+            "linear-gradient(rgba(33,30,25,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(33,30,25,0.10) 1px, transparent 1px)",
           backgroundSize: "38px 38px",
           maskImage:
             "radial-gradient(120% 80% at 50% 120%, black, transparent 75%)",

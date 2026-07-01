@@ -37,7 +37,7 @@ export default async function LeadsPage() {
           description="Bir ilan yayınladığında, alıcıların bıraktığı iletişim talepleri burada listelenir."
         />
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/40">
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
           {leads.map((l) => (
             <li key={l.id} className="px-5 py-4">
               <div className="flex items-center justify-between gap-3">

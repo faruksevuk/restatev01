@@ -54,7 +54,7 @@ export default async function PropertiesPage() {
           }
         />
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/40">
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
           {list.map((p) => (
             <li key={p.id}>
               <Link

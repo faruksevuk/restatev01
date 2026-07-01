@@ -73,7 +73,7 @@ export default async function DashboardPage() {
         {stats.map(({ label, value, icon: Icon }) => (
           <div
             key={label}
-            className="rounded-2xl border border-line bg-surface/50 p-4 sm:p-5"
+            className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium uppercase tracking-wider text-faint">
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
               Tümü <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/40">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
             {c.recent.map((p) => (
               <li key={p.id}>
                 <Link
