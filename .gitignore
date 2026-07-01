@@ -38,3 +38,7 @@ apps/worker/artifacts/
 coverage/
 playwright-report/
 test-results/
+
+# vercel
+.vercel
+.env*.local
