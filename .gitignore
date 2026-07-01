@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+.next/
+out/
+dist/
+build/
+.turbo/
+
+# env — never commit secrets
+.env
+.env.*
+!.env.example
+
+# supabase local
+**/supabase/.temp/
+**/supabase/.branches/
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# worker artifacts (splat pipeline scratch)
+apps/worker/tmp/
+apps/worker/artifacts/
+
+# test output
+coverage/
+playwright-report/
+test-results/
