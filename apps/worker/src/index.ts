@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { env, assertConfigured } from "./env.js";
-import { claimJob, failJob, setState, incrementRetries } from "./supabase.js";
+import { claimJob, failJob, setState, incrementRetries, heartbeat } from "./supabase.js";
 import { processJob } from "./pipeline.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +41,9 @@ async function main() {
     }
 
     console.log(`[worker] claimed job ${job.id} (property ${job.property_id})`);
+    const hb = setInterval(() => {
+      void heartbeat(job.id).catch(() => {});
+    }, 60_000);
     try {
       await processJob(job);
       console.log(`[worker] job ${job.id} → ready`);
@@ -56,6 +59,8 @@ async function main() {
         console.error(`[worker] job ${job.id} dead-lettered: ${reason}`);
         await failJob(job.id, reason);
       }
+    } finally {
+      clearInterval(hb);
     }
   }
 

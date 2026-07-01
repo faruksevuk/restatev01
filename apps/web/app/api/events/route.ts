@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { analyticsEventInput } from "@emlak/schemas";
 import { createPublicClient } from "@emlak/db/public";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,11 @@ export const dynamic = "force-dynamic";
  * the owner can query their own analytics under RLS.
  */
 export async function POST(request: Request) {
+  // Generous cap — analytics is high-volume but shouldn't be a spam vector.
+  if (rateLimited(`events:${clientIp(request)}`, 120, 60 * 1000)) {
+    return NextResponse.json({ ok: true }); // silently drop excess, never error
+  }
+
   const parsed = analyticsEventInput.safeParse(
     await request.json().catch(() => null),
   );

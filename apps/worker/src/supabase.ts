@@ -31,6 +31,14 @@ export async function setProgress(jobId: string, progress: number) {
   await admin.from("jobs").update({ progress }).eq("id", jobId);
 }
 
+/** Touch the job so the stale-reclaim (claim_job) doesn't steal a live job. */
+export async function heartbeat(jobId: string) {
+  await admin
+    .from("jobs")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", jobId);
+}
+
 /** Dead-letter: mark the job failed with a clear reason (FR-3). */
 export async function failJob(jobId: string, reason: string) {
   await admin

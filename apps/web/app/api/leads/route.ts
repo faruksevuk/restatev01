@@ -1,21 +1,9 @@
 import { NextResponse } from "next/server";
 import { leadInput } from "@emlak/schemas";
 import { createPublicClient } from "@emlak/db/public";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
-
-// Best-effort in-memory rate limit (per instance): 5 submissions / 10 min / IP.
-const HITS = new Map<string, number[]>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX = 5;
-
-function limited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (HITS.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  HITS.set(ip, recent);
-  return recent.length > MAX;
-}
 
 async function notifyAgent(propertyId: string, name: string, phone: string, message: string | null, title: string) {
   const key = process.env.RESEND_API_KEY;
@@ -41,9 +29,8 @@ async function notifyAgent(propertyId: string, name: string, phone: string, mess
 }
 
 export async function POST(request: Request) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (limited(ip)) {
+  // 5 lead submissions / 10 min / IP.
+  if (rateLimited(`leads:${clientIp(request)}`, 5, 10 * 60 * 1000)) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
