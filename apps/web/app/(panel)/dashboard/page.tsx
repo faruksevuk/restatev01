@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   Building2,
   CheckCircle2,
@@ -26,15 +27,27 @@ const statusLabel: Record<string, string> = {
 
 async function loadDashboard() {
   const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
   const head = { count: "exact" as const, head: true };
+  // Scope property reads to the current agent. The properties_select RLS policy
+  // also exposes every *published* listing (it serves the public site), so the
+  // panel must filter by owner or it would show other agents' listings.
   const [props, published, tours, leads, recent] = await Promise.all([
-    supabase.from("properties").select("*", head),
-    supabase.from("properties").select("*", head).eq("status", "published"),
+    supabase.from("properties").select("*", head).eq("agent_id", user.id),
+    supabase
+      .from("properties")
+      .select("*", head)
+      .eq("agent_id", user.id)
+      .eq("status", "published"),
     supabase.from("tours").select("*", head),
     supabase.from("leads").select("*", head),
     supabase
       .from("properties")
       .select("id, title, district, city, status, has_tour")
+      .eq("agent_id", user.id)
       .order("created_at", { ascending: false })
       .limit(5),
   ]);

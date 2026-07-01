@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createServerSupabase } from "@emlak/db/server";
 import { PageHeader } from "@/components/panel/page-header";
 import { PropertyForm } from "@/components/panel/property-form";
@@ -17,11 +17,18 @@ export default async function EditPropertyPage({
 }) {
   const { id } = await params;
   const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
+  // Owner-scoped: without the agent filter, properties_select RLS would let an
+  // agent open another agent's *published* listing in the editor.
   const { data: property } = await supabase
     .from("properties")
     .select("*")
     .eq("id", id)
+    .eq("agent_id", user.id)
     .maybeSingle();
   if (!property) notFound();
 

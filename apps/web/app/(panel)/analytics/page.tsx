@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Eye, Boxes, Inbox, Share2, TrendingUp } from "lucide-react";
 import { createServerSupabase } from "@emlak/db/server";
 import { PageHeader } from "@/components/panel/page-header";
@@ -23,6 +24,10 @@ function dayKey(d: Date) {
 
 export default async function AnalyticsPage() {
   const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
   const [{ data: events }, { data: props }] = await Promise.all([
     supabase
@@ -33,7 +38,8 @@ export default async function AnalyticsPage() {
       .filter("meta->>web_vital", "is", null)
       .order("ts", { ascending: false })
       .limit(5000),
-    supabase.from("properties").select("id, title, slug"),
+    // Owner-scoped name map (properties_select RLS also exposes others' published).
+    supabase.from("properties").select("id, title, slug").eq("agent_id", user.id),
   ]);
 
   const evs = (events ?? []) as Ev[];

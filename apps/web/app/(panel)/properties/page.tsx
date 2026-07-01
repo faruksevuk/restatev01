@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Building2, Plus, Boxes } from "lucide-react";
 import { createServerSupabase } from "@emlak/db/server";
 import { PageHeader } from "@/components/panel/page-header";
@@ -16,9 +17,16 @@ const statusLabel: Record<string, string> = {
 
 export default async function PropertiesPage() {
   const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  // Owner-scoped: properties_select RLS also exposes others' published listings
+  // (it serves the public site), so the panel must filter by agent.
   const { data: properties } = await supabase
     .from("properties")
     .select("id, title, district, city, status, price, currency, has_tour, slug")
+    .eq("agent_id", user.id)
     .order("created_at", { ascending: false });
 
   const list = properties ?? [];
