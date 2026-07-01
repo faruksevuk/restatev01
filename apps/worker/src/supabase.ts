@@ -10,7 +10,10 @@ export const admin = createAdminClient();
 export async function claimJob(): Promise<Job | null> {
   const { data, error } = await admin.rpc("claim_job");
   if (error) throw new Error(`claim_job failed: ${error.message}`);
-  return (data as Job | null) ?? null;
+  // A composite-returning RPC yields a null-filled row (not SQL NULL) when the
+  // queue is empty — treat a row without an id as "no job".
+  const job = data as Job | null;
+  return job && job.id ? job : null;
 }
 
 export async function setState(
