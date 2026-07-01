@@ -506,6 +506,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: string;
       };
+      agent_email_for_property: {
+        Args: { p_property_id: string };
+        Returns: string;
+      };
     };
     Enums: {
       analytics_type: "page_view" | "tour_open" | "lead" | "share";

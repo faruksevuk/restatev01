@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+/** Turkish-aware slugify: "Deniz Manzaralı 3+1" → "deniz-manzarali-3-1". */
+export function slugify(input: string): string {
+  const map: Record<string, string> = {
+    ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", İ: "i", Â: "a", â: "a",
+  };
+  return input
+    .trim()
+    .replace(/[çğıöşüİÂâ]/g, (c) => map[c] ?? c)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70) || "ilan";
+}
+
 /**
  * Shared Zod schemas — the single validation source across client, server,
  * and worker (PRD §07). Enums mirror the Postgres enum types (PRD §08).

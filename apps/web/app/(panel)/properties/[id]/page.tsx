@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { createServerSupabase } from "@emlak/db/server";
+import { PageHeader } from "@/components/panel/page-header";
+import { PropertyForm } from "@/components/panel/property-form";
+import { PhotoManager } from "@/components/panel/photo-manager";
+import { PublishBar } from "@/components/panel/publish-bar";
+
+export const metadata: Metadata = { title: "İlanı düzenle" };
+export const dynamic = "force-dynamic";
+
+export default async function EditPropertyPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = await createServerSupabase();
+
+  const { data: property } = await supabase
+    .from("properties")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (!property) notFound();
+
+  const { data: media } = await supabase
+    .from("property_media")
+    .select("id, url")
+    .eq("property_id", id)
+    .order("sort_order", { ascending: true });
+
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  return (
+    <div className="space-y-8">
+      <PageHeader eyebrow="Portföy" title={property.title || "İlanı düzenle"} />
+
+      <PublishBar
+        propertyId={property.id}
+        slug={property.slug}
+        status={property.status}
+        siteUrl={siteUrl}
+      />
+
+      <PhotoManager
+        propertyId={property.id}
+        media={media ?? []}
+        coverUrl={property.cover_url}
+      />
+
+      <div>
+        <h3 className="mb-4 font-display text-lg font-semibold text-ink">
+          İlan bilgileri
+        </h3>
+        <PropertyForm
+          mode="edit"
+          propertyId={property.id}
+          defaultValues={{
+            title: property.title,
+            type: property.type,
+            price: property.price != null ? String(property.price) : "",
+            currency: property.currency,
+            area_m2: property.area_m2 != null ? String(property.area_m2) : "",
+            rooms: property.rooms ?? "",
+            district: property.district ?? "",
+            city: property.city ?? "",
+            address: property.address ?? "",
+            description: property.description ?? "",
+            lat: property.lat,
+            lng: property.lng,
+          }}
+        />
+      </div>
+    </div>
+  );
+}

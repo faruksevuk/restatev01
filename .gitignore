@@ -45,3 +45,5 @@ test-results/
 
 # local screenshot script (not committed)
 _shots.mjs
+_seed-photos.mjs
+_shots2.mjs
