@@ -170,6 +170,9 @@ importers:
 
   tests:
     dependencies:
+      '@emlak/schemas':
+        specifier: workspace:*
+        version: link:../packages/schemas
       '@supabase/supabase-js':
         specifier: ^2.110.0
         version: 2.110.0

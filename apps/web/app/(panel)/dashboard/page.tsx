@@ -7,6 +7,7 @@ import {
   Boxes,
   Inbox,
   Plus,
+  Video,
   ArrowRight,
 } from "lucide-react";
 import { createServerSupabase } from "@emlak/db/server";
@@ -76,12 +77,20 @@ export default async function DashboardPage() {
         title="Panel"
         description="İlanlarının, turlarının ve gelen taleplerin özeti."
         action={
-          <Link href="/properties/new">
-            <Button>
-              <Plus className="h-4 w-4" />
-              Yeni ilan
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/capture">
+              <Button>
+                <Video className="h-4 w-4" />
+                3B Tur çek
+              </Button>
+            </Link>
+            <Link href="/properties/new">
+              <Button variant="outline">
+                <Plus className="h-4 w-4" />
+                Yeni ilan
+              </Button>
+            </Link>
+          </div>
         }
       />
 
@@ -119,10 +128,10 @@ export default async function DashboardPage() {
               oluştursun.
             </p>
             <div className="mt-6">
-              <Link href="/properties/new">
+              <Link href="/capture">
                 <Button size="lg">
-                  <Plus className="h-4 w-4" />
-                  İlan oluştur
+                  <Video className="h-4 w-4" />
+                  3B Tur çekmeye başla
                 </Button>
               </Link>
             </div>

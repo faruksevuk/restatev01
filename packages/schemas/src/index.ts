@@ -68,6 +68,70 @@ export const propertyInput = z.object({
 });
 export type PropertyInput = z.infer<typeof propertyInput>;
 
+// --- Capture video validation (client + tests share this) -------------------
+// Server-side hard limits (bucket policy, migration 0007): 500MB + video mime.
+// These mirror that ceiling and add UX-level guidance the browser checks before
+// upload. Pure function — no browser/DOM deps, safe in schemas package.
+export const ACCEPTED_VIDEO_TYPES = [
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+] as const;
+
+export const CAPTURE_VIDEO_LIMITS = {
+  minWarnSec: 20,
+  maxSec: 360, // 6 min
+  maxBytes: 500 * 1024 * 1024, // 500 MB — matches the raw-videos bucket cap
+} as const;
+
+export type CaptureCheck = {
+  level: "ok" | "warn" | "block";
+  messages: string[];
+};
+
+/**
+ * Validate a picked/recorded capture video before upload. `durationSec` is null
+ * when the browser can't read metadata — that's a soft warn, never a block.
+ */
+export function validateCaptureVideo(input: {
+  durationSec: number | null;
+  bytes: number;
+  mimeType: string;
+}): CaptureCheck {
+  const blocks: string[] = [];
+  const warns: string[] = [];
+  const mime = (input.mimeType || "").toLowerCase().split(";")[0].trim();
+
+  if (!ACCEPTED_VIDEO_TYPES.includes(mime as (typeof ACCEPTED_VIDEO_TYPES)[number])) {
+    blocks.push(
+      "Bu video biçimi desteklenmiyor. Telefonunun kamera uygulamasıyla MP4/MOV çek.",
+    );
+  }
+  if (input.bytes > CAPTURE_VIDEO_LIMITS.maxBytes) {
+    blocks.push(
+      "Video 500 MB sınırını aşıyor. Kamera ayarından 1080p çözünürlük seç veya daha kısa bir tur çek.",
+    );
+  }
+  if (input.durationSec != null && input.durationSec > CAPTURE_VIDEO_LIMITS.maxSec) {
+    blocks.push(
+      "Video 6 dakikadan uzun. Her odada tek tur yeterli — daha kısa bir çekim yap.",
+    );
+  }
+  if (
+    input.durationSec != null &&
+    input.durationSec > 0 &&
+    input.durationSec < CAPTURE_VIDEO_LIMITS.minWarnSec
+  ) {
+    warns.push(
+      "Video çok kısa görünüyor — tüm odaları dolaştığından emin ol. Yine de yükleyebilirsin.",
+    );
+  }
+
+  if (blocks.length) return { level: "block", messages: blocks };
+  if (warns.length) return { level: "warn", messages: warns };
+  return { level: "ok", messages: [] };
+}
+
 // --- Lead (public form, FR-8; KVKK consent is required) ---------------------
 export const leadInput = z.object({
   property_id: z.string().uuid(),

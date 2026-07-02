@@ -53,18 +53,43 @@ The worker prints `[worker] up · mode=GPU`, then claims any queued job and driv
 `extracting → reconstructing → training → optimizing → qa → ready`, uploading the
 splat and flipping `has_tour` on QA pass. Watch progress live in the panel.
 
-## Trainer choice (finalize together)
+## Trainer (Brush, already wired)
 
-The pipeline shells out to a trainer via `apps/worker/src/gpu.ts`. For 6 GB:
+`apps/worker/src/gpu.ts` now calls **`brush`** by default and the pipeline links
+the extracted frames into the COLMAP dataset (`<recon>/images`) for it. You just
+need a `brush` binary on PATH (baked via `--build-arg BRUSH_URL=…`, or on the
+host for Plan B). Flags are env-overridable so we match `brush --help` on the
+first run without editing code:
 
-- **Brush (recommended)** — Rust/wgpu splatter, runs comfortably on 6–8 GB, no
-  CUDA-compile pain. Install the prebuilt binary, then either symlink it to
-  `gsplat-train` or point `gpu.ts` at `brush` with its flags.
-- **gsplat (nerfstudio)** — CUDA; on 6 GB use a low-VRAM config (downscale images
-  ~1600px, cap Gaussians, reduce densification).
+| Env | Default | Meaning |
+|---|---|---|
+| `TRAINER_BIN` | `brush` | trainer executable |
+| `TRAIN_STEPS` | `18000` | optimization steps (lower = faster/rougher) |
+| `TRAIN_MAX_RES` | `1600` | max image edge (lower if VRAM tight) |
 
-We wire the exact trainer CLI + 6 GB flags during the first hands-on run and do a
-capture → tour together, then tune quality.
+First run together: confirm the exact `brush` flag names, do a capture → tour,
+then tune quality. gsplat (nerfstudio, CUDA) is the low-VRAM alternative — set
+`TRAINER_BIN` + its flags.
+
+## If the container can't see the GPU (Vulkan gate + Plan B)
+
+Brush uses **Vulkan (wgpu)**, and Vulkan inside WSL2 Docker is sometimes flaky
+even with the NVIDIA toolkit. Gate it before a long run:
+
+```bash
+docker run --gpus all --rm emlak-worker sh -c "vulkaninfo | head" || echo "no Vulkan in container"
+```
+
+If Vulkan isn't available in the container, use **Plan B — run the worker
+natively on Windows** (often the fastest path to the first tour; `gpu.ts` just
+`spawn`s binaries, so the host doesn't matter):
+
+1. Install on Windows and put on PATH: **ffmpeg**, a **COLMAP** Windows CUDA
+   build, a **Brush** Windows release, and `npm i -g @playcanvas/splat-transform`.
+2. Create `apps/worker/.env` (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY).
+3. `cd apps/worker && pnpm start` → `[worker] up · mode=GPU`.
+
+Docker remains the path for a rented pod later.
 
 ## 6 GB tips
 

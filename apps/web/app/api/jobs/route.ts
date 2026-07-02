@@ -44,6 +44,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "not found" }, { status: 404 });
   }
 
+  // The source video must live under the caller's OWN storage prefix for THIS
+  // property — the sign route always keys objects as {agent_id}/{property_id}/…
+  // Without this, a client could point the service-role worker (which bypasses
+  // storage RLS) at another agent's private raw video and have it rendered into
+  // a tour they own. Pin to the exact prefix to close that hole.
+  if (
+    !parsed.data.source_video_path.startsWith(
+      `${user.id}/${parsed.data.property_id}/`,
+    )
+  ) {
+    return NextResponse.json({ error: "invalid path" }, { status: 400 });
+  }
+
   // Avoid duplicate in-flight jobs for the same property.
   const { data: active } = await supabase
     .from("jobs")

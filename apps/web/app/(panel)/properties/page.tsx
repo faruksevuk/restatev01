@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, Plus, Boxes } from "lucide-react";
+import { Building2, Plus, Boxes, Video } from "lucide-react";
 import { createServerSupabase } from "@emlak/db/server";
 import { PageHeader } from "@/components/panel/page-header";
 import { EmptyState } from "@/components/panel/empty-state";
@@ -64,10 +64,10 @@ export default async function PropertiesPage() {
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
           {list.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className="flex items-stretch">
               <Link
                 href={`/properties/${p.id}`}
-                className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2/50"
+                className="flex min-w-0 flex-1 items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2/50"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -98,6 +98,14 @@ export default async function PropertiesPage() {
                 >
                   {statusLabel[p.status] ?? p.status}
                 </span>
+              </Link>
+              <Link
+                href={`/capture/${p.id}`}
+                aria-label="3B tur çek"
+                title="3B tur çek"
+                className="flex w-14 shrink-0 items-center justify-center border-l border-line text-faint transition-colors hover:bg-lime-50 hover:text-lime-700"
+              >
+                <Video className="h-5 w-5" />
               </Link>
             </li>
           ))}

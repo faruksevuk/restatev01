@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile, readFile, mkdir } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, readFile, mkdir, symlink, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { env } from "./env.js";
@@ -30,6 +30,16 @@ function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Expose the extracted frames as the COLMAP dataset's images/ dir (Brush
+ * expects images/ next to sparse/0/). Symlink where allowed, else copy. */
+async function linkFrames(framesDir: string, imagesDir: string): Promise<void> {
+  try {
+    await symlink(framesDir, imagesDir, "dir");
+  } catch {
+    await cp(framesDir, imagesDir, { recursive: true });
+  }
+}
+
 /**
  * Full staged pipeline for one job (FR-3):
  *   extract → reconstruct → train → optimize → qa → publish
@@ -57,10 +67,15 @@ export async function processJob(job: Job): Promise<void> {
       const buf = Buffer.from(await res.arrayBuffer());
       const videoPath = join(work, "input.mp4");
       await writeFile(videoPath, buf);
-      // Sample sharp frames (~every 3rd frame; mpdecimate drops blurry/dupes).
+      // Sample sharp frames (mpdecimate drops blurry/dupes) and downscale to
+      // ≤1600px wide — 6GB-safe for reconstruction + training.
       await sh(
         "ffmpeg",
-        ["-i", videoPath, "-vf", "mpdecimate,setpts=N/FRAME_RATE/TB,fps=6", `${framesDir}/f_%04d.jpg`],
+        [
+          "-i", videoPath,
+          "-vf", "mpdecimate,setpts=N/FRAME_RATE/TB,fps=6,scale='min(1600,iw)':-2",
+          `${framesDir}/f_%04d.jpg`,
+        ],
         { timeoutMs: env.TIMEOUTS.extract },
       );
     } else {
@@ -73,6 +88,9 @@ export async function processJob(job: Job): Promise<void> {
     await mkdir(reconDir, { recursive: true });
     if (!env.MOCK) {
       await localRunner.reconstruct(framesDir, reconDir, env.TIMEOUTS.reconstruct);
+      // Brush reads images from <dataset>/images; automatic_reconstructor only
+      // writes sparse/ into the workspace, so wire the frames in.
+      await linkFrames(framesDir, join(reconDir, "images"));
     } else {
       await sleep(400);
     }

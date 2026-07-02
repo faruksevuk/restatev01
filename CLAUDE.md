@@ -20,7 +20,10 @@ built but has never run**. Do not describe the tour pipeline as working.
 **Works today (deployed):** auth (register/login), listing CRUD (create/edit/
 publish, photos, map, price), public property pages + SEO, `/search` with
 filters + map, agent profile `/a/[slug]`, lead capture (KVKK) → panel, analytics
-dashboard, video **upload** (stores + queues a job), the premium redesign.
+dashboard, the premium redesign, and the **guided phone-capture flow** (`/capture`
+→ quick-draft or pick listing → do/don't guide → native camera → upload with a
+real progress bar → honest "Sıraya alındı" status). Uploading stores the video +
+queues a job.
 
 **NOT operational:** the video → splat conversion. The live DB has **0 jobs, 0
 tours, 0 videos** — the pipeline has never executed once. An uploaded video's job
@@ -77,7 +80,7 @@ emlak-platform/            pnpm@9.15.9 + Turborepo · Node >=20 (.nvmrc=20)
 │   ├── web/               Next.js 15 App Router (React 19, TS, Tailwind v4) → Vercel
 │   │   ├── app/
 │   │   │   ├── (auth)/    login, register, actions.ts (signIn/signUp/signOut)
-│   │   │   ├── (panel)/   dashboard, properties, analytics, settings, leads… (auth-gated)
+│   │   │   ├── (panel)/   dashboard, properties, capture, analytics, settings, leads… (auth-gated)
 │   │   │   ├── p/[slug]/  public property page (SEO, JSON-LD, lead form)
 │   │   │   ├── a/[slug]/  public agent profile
 │   │   │   ├── search/    public search (filters + map)

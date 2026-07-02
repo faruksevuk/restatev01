@@ -45,7 +45,7 @@ export function PhotoManager({
         const up = await supabase.storage
           .from(BUCKET)
           .uploadToSignedUrl(path, token, file);
-        if (up.error) throw new Error(up.error.message);
+        if (up.error) throw new Error("Fotoğraf yüklenemedi — tekrar dene.");
 
         await addMedia(propertyId, public_url);
       }

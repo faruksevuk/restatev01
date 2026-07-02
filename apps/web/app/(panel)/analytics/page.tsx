@@ -141,8 +141,8 @@ export default async function AnalyticsPage() {
                   Son 14 gün · görüntülenme
                 </h2>
               </div>
-              <div className="flex h-40 items-end gap-1.5">
-                {days.map((d) => (
+              <div className="flex h-40 items-end gap-1 sm:gap-1.5">
+                {days.map((d, i) => (
                   <div key={d.key} className="flex flex-1 flex-col items-center gap-1.5">
                     <div className="flex w-full flex-1 items-end">
                       <div
@@ -151,7 +151,14 @@ export default async function AnalyticsPage() {
                         title={`${d.views} görüntülenme`}
                       />
                     </div>
-                    <span className="text-[10px] text-faint">{d.label}</span>
+                    <span
+                      className={
+                        "text-[10px] text-faint " +
+                        (i % 2 === 1 ? "hidden sm:block" : "")
+                      }
+                    >
+                      {d.label}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -176,8 +183,8 @@ export default async function AnalyticsPage() {
 
           {/* Per-property table */}
           {propRows.length > 0 ? (
-            <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-soft">
+              <table className="w-full min-w-[480px] text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-faint">
                     <th className="px-5 py-3 font-medium">İlan</th>

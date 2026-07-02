@@ -8,6 +8,8 @@
 FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
+# Let the container use the GPU for compute + (Brush/wgpu) Vulkan.
+ENV NVIDIA_DRIVER_CAPABILITIES=all
 
 # System tools: ffmpeg (frame extraction), COLMAP (SfM / camera poses),
 # plus build essentials + curl/git for the trainer + node.
@@ -19,18 +21,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs && corepack enable
 
-# Splat optimizer (crop/compress to .sog within the size budget).
-RUN npm i -g @playcanvas/splat-transform || true
+# Splat optimizer (crop/compress to .sog within the size budget). No `|| true`
+# — if this fails the QA/optimize stage can't run, so surface it at build time.
+RUN npm i -g @playcanvas/splat-transform
 
 # ---------------------------------------------------------------------------
-# Trainer — pick ONE (finalized during setup):
-#   A) Brush (recommended for 6GB): Rust/wgpu splatter, low-VRAM, no CUDA build.
-#      Download the prebuilt Linux binary into /usr/local/bin/brush and expose
-#      it as `gsplat-train` (the CLI name the worker's gpu.ts calls), OR update
-#      gpu.ts to call `brush` with its flags.
-#   B) gsplat (nerfstudio): CUDA; needs a low-VRAM config on 6GB.
-# Left as a setup step so we match the exact CLI/flags to the installed trainer.
+# Trainer — Brush (Rust/wgpu, low-VRAM, no CUDA build). gpu.ts calls `brush` by
+# default (override via TRAINER_BIN). Pass the confirmed Linux release asset URL
+# at build time to bake it in:
+#   docker build -f apps/worker/Dockerfile.gpu \
+#     --build-arg BRUSH_URL=https://github.com/ArthurBrussee/brush/releases/download/<tag>/<linux-asset> \
+#     -t emlak-worker .
+# Left optional so the image builds even before the asset is pinned; if omitted,
+# mount/install `brush` on PATH at runtime (or use the native-Windows Plan B in
+# WORKER_SETUP.md). gsplat (nerfstudio, CUDA) is the low-VRAM alternative.
 # ---------------------------------------------------------------------------
+ARG BRUSH_URL=""
+RUN if [ -n "$BRUSH_URL" ]; then \
+      curl -fsSL "$BRUSH_URL" -o /usr/local/bin/brush && chmod +x /usr/local/bin/brush; \
+    fi
 
 WORKDIR /app
 COPY pnpm-workspace.yaml package.json ./

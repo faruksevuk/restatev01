@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { propertyInput, slugify } from "@emlak/schemas";
 
 const URL = process.env.SUPABASE_URL!;
 const ANON = process.env.SUPABASE_ANON_KEY!;
@@ -75,6 +76,28 @@ describe("FR-8 · lead capture + RLS", () => {
       kvkk_consent: true,
     });
     expect(ins.error).not.toBeNull();
+  });
+});
+
+describe("capture · quick-draft insert (mirrors createQuickDraft)", () => {
+  it("agent inserts a minimal draft; schema defaults applied; cleans up", async () => {
+    const {
+      data: { user },
+    } = await agentA.auth.getUser();
+    // Same path as insertProperty(): parse {title} → defaults, then insert.
+    const data = propertyInput.parse({ title: `${MARK} Hızlı taslak` });
+    const slug = `${slugify(data.title)}-${MARK.toLowerCase()}`;
+    const ins = await agentA
+      .from("properties")
+      .insert({ ...data, agent_id: user!.id, slug })
+      .select("id, type, status, currency")
+      .single();
+    expect(ins.error).toBeNull();
+    expect(ins.data?.type).toBe("konut");
+    expect(ins.data?.status).toBe("draft");
+    expect(ins.data?.currency).toBe("TRY");
+
+    await agentA.from("properties").delete().eq("id", ins.data!.id);
   });
 });
 
