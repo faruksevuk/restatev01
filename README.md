@@ -1,4 +1,5 @@
 # emlak-platform
+https://emlak-platform-mrkeles61s-projects.vercel.app/
 
 Real estate 3D property platform. **Core theme: turn a phone video into a walkable, photoreal 3D tour** of a property — generated automatically server-side — wrapped in a professional, SEO-ready listing page an agent can share or embed anywhere.
 
