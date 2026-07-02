@@ -1,10 +1,13 @@
 import { cache } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Phone, MapPin, Home, Ruler, DoorOpen, Tag } from "lucide-react";
+import { Phone, MapPin, Home, Ruler, DoorOpen, Tag, MessageCircle } from "lucide-react";
 import { createPublicClient } from "@emlak/db/public";
 import { Wordmark } from "@/components/brand";
+import { brandTheme } from "@/lib/color";
+import { waHref, telHref } from "@/lib/links";
 import { TourHero } from "@/components/public/tour-hero";
 import { PropertyGallery } from "@/components/public/property-gallery";
 import { LazyMap } from "@/components/public/lazy-map";
@@ -29,7 +32,7 @@ const getProperty = cache(async (slug: string) => {
   const { data } = await supabase
     .from("properties")
     .select(
-      "id, title, description, type, price, currency, address, district, city, lat, lng, area_m2, rooms, has_tour, cover_url, slug, agent:agents(full_name, phone, agency_name, slug, bio)",
+      "id, title, description, type, price, currency, address, district, city, lat, lng, area_m2, rooms, has_tour, cover_url, slug, agent:agents(full_name, phone, whatsapp, agency_name, slug, bio, logo_url, brand_color)",
     )
     .eq("slug", slug)
     .eq("status", "published")
@@ -76,6 +79,9 @@ export async function generateMetadata({
     property.description ??
     (`${loc ? loc + " · " : ""}${price ?? ""}`.trim() || property.title);
 
+  // Branded share card (agent color/logo, price, 3B TUR badge) for WhatsApp/IG.
+  const ogImage = `/api/og/listing/${slug}`;
+
   return {
     title: property.title,
     description,
@@ -83,13 +89,13 @@ export async function generateMetadata({
       title: property.title,
       description,
       type: "website",
-      images: property.cover_url ? [{ url: property.cover_url }] : undefined,
+      images: [{ url: ogImage, width: 1200, height: 630 }],
     },
     twitter: {
-      card: property.cover_url ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: property.title,
       description,
-      images: property.cover_url ? [property.cover_url] : undefined,
+      images: [ogImage],
     },
   };
 }
@@ -107,11 +113,16 @@ export default async function PublicPropertyPage({
   const agent = property.agent as {
     full_name: string;
     phone: string | null;
+    whatsapp: string | null;
     agency_name: string | null;
     slug: string;
     bio: string | null;
+    logo_url: string | null;
+    brand_color: string | null;
   } | null;
 
+  const theme = brandTheme(agent?.brand_color);
+  const waNumber = agent?.whatsapp || agent?.phone;
   const location = [property.district, property.city].filter(Boolean).join(", ");
   const price = priceText(property.price, property.currency);
   const heroImage = property.cover_url ?? media[0]?.url ?? null;
@@ -153,7 +164,7 @@ export default async function PublicPropertyPage({
   ].filter(Boolean) as { icon: typeof Tag; label: string; value: string }[];
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh" style={theme}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -258,26 +269,54 @@ export default async function PublicPropertyPage({
             <p className="eyebrow mb-3">Danışman</p>
             {agent ? (
               <>
-                <p className="font-display text-2xl font-semibold text-ink">
-                  {agent.full_name || "Danışman"}
-                </p>
-                {agent.agency_name ? (
-                  <p className="text-sm text-muted">{agent.agency_name}</p>
-                ) : null}
+                <div className="flex items-center gap-3">
+                  {agent.logo_url ? (
+                    <Image
+                      src={agent.logo_url}
+                      alt={agent.full_name || "Danışman"}
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                    />
+                  ) : null}
+                  <div>
+                    <p className="font-display text-2xl font-semibold text-ink">
+                      {agent.full_name || "Danışman"}
+                    </p>
+                    {agent.agency_name ? (
+                      <p className="text-sm text-muted">{agent.agency_name}</p>
+                    ) : null}
+                  </div>
+                </div>
                 {agent.bio ? (
                   <p className="mt-3 text-sm leading-relaxed text-muted">
                     {agent.bio}
                   </p>
                 ) : null}
-                {agent.phone ? (
-                  <a
-                    href={`tel:${agent.phone.replace(/\s/g, "")}`}
-                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-on-accent shadow-lime transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-accent-strong hover:shadow-lift"
-                  >
-                    <Phone className="h-4 w-4" />
-                    {agent.phone}
-                  </a>
-                ) : null}
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  {waNumber ? (
+                    <a
+                      href={waHref(
+                        waNumber,
+                        `Merhaba, "${property.title}" ilanınız hakkında bilgi almak istiyorum: ${siteUrl}/p/${property.slug}`,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-on-accent shadow-lime transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lift"
+                    >
+                      <MessageCircle className="h-4 w-4" /> WhatsApp
+                    </a>
+                  ) : null}
+                  {agent.phone ? (
+                    <a
+                      href={telHref(agent.phone)}
+                      className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-5 py-3 text-sm font-medium text-ink hover:border-accent/60"
+                    >
+                      <Phone className="h-4 w-4 text-accent" />
+                      {agent.phone}
+                    </a>
+                  ) : null}
+                </div>
                 <div className="mt-4">
                   <Link
                     href={`/a/${agent.slug}`}

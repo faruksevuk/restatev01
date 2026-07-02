@@ -14,7 +14,9 @@ export default async function SettingsPage() {
 
   const { data: agent } = await supabase
     .from("agents")
-    .select("full_name, phone, agency_name, bio")
+    .select(
+      "full_name, phone, whatsapp, agency_name, bio, slug, tagline, brand_color, logo_url, banner_url, instagram, website_url, regions, experience_years, cert_myk, cert_yetki",
+    )
     .eq("id", user!.id)
     .single();
 
@@ -22,14 +24,10 @@ export default async function SettingsPage() {
     <div>
       <PageHeader
         eyebrow="Hesap"
-        title="Ayarlar"
-        description="Profilin ilan sayfalarında iletişim bilgisi olarak görünür."
+        title="Profil & Marka"
+        description="Markanı ve güven bilgilerini düzenle — vitrin sayfan ve ilanların bunları gösterir."
       />
-      <SettingsForm
-        agent={
-          agent ?? { full_name: "", phone: null, agency_name: null, bio: null }
-        }
-      />
+      <SettingsForm agent={agent ?? null} />
     </div>
   );
 }

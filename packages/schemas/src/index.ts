@@ -148,6 +148,49 @@ export const leadInput = z.object({
 });
 export type LeadInput = z.infer<typeof leadInput>;
 
+// --- Agent brand & credibility profile (settings; prestige wedge) -----------
+// Shared so the settings action and tests validate identically. instagram/
+// website are lenient strings (normalized at render). logo_url/banner_url MUST
+// be Supabase storage public URLs — they're rendered as raw <img src> in the OG
+// routes (satori server-fetches the src), so an arbitrary URL would be an SSRF
+// vector. This allowlist blocks anything but our own storage host.
+export const storagePublicUrl = z
+  .string()
+  .max(600)
+  .regex(
+    /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//,
+    "Geçersiz görsel adresi",
+  );
+
+export const agentProfileInput = z.object({
+  full_name: z.string().min(2, "Ad Soyad giriniz").max(120),
+  phone: z.string().max(30).optional().nullable(),
+  whatsapp: z.string().max(30).optional().nullable(),
+  agency_name: z.string().max(160).optional().nullable(),
+  bio: z.string().max(1000).optional().nullable(),
+  tagline: z.string().max(160).optional().nullable(),
+  brand_color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Geçerli bir renk seçiniz")
+    .optional()
+    .nullable(),
+  logo_url: storagePublicUrl.optional().nullable(),
+  banner_url: storagePublicUrl.optional().nullable(),
+  instagram: z.string().max(120).optional().nullable(),
+  website_url: z.string().max(300).optional().nullable(),
+  regions: z.string().max(300).optional().nullable(),
+  experience_years: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(80)
+    .optional()
+    .nullable(),
+  cert_myk: z.boolean().optional().default(false),
+  cert_yetki: z.boolean().optional().default(false),
+});
+export type AgentProfileInput = z.infer<typeof agentProfileInput>;
+
 // --- Analytics event ingest (FR-10) -----------------------------------------
 export const analyticsEventInput = z.object({
   type: analyticsType,

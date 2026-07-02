@@ -18,9 +18,12 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
 
 const body = z.object({
-  property_id: z.string().uuid(),
+  // property_id is required for property buckets; omitted for agent-logos.
+  property_id: z.string().uuid().optional(),
   content_type: z.string(),
-  bucket: z.enum(["property-media", "raw-videos"]).default("property-media"),
+  bucket: z
+    .enum(["property-media", "raw-videos", "agent-logos"])
+    .default("property-media"),
 });
 
 /**
@@ -49,17 +52,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unsupported type" }, { status: 400 });
   }
 
-  const { data: prop } = await supabase
-    .from("properties")
-    .select("id")
-    .eq("id", property_id)
-    .eq("agent_id", user.id)
-    .maybeSingle();
-  if (!prop) {
-    return NextResponse.json({ error: "not found" }, { status: 404 });
+  // agent-logos: an agent's own branding asset, keyed by {agent_id}/ only (no
+  // property). Storage RLS still confines writes to their own prefix.
+  let key: string;
+  if (bucket === "agent-logos") {
+    key = `${user.id}/${crypto.randomUUID()}.${ext}`;
+  } else {
+    if (!property_id) {
+      return NextResponse.json({ error: "property_id required" }, { status: 400 });
+    }
+    const { data: prop } = await supabase
+      .from("properties")
+      .select("id")
+      .eq("id", property_id)
+      .eq("agent_id", user.id)
+      .maybeSingle();
+    if (!prop) {
+      return NextResponse.json({ error: "not found" }, { status: 404 });
+    }
+    key = `${user.id}/${property_id}/${crypto.randomUUID()}.${ext}`;
   }
-
-  const key = `${user.id}/${property_id}/${crypto.randomUUID()}.${ext}`;
   const { data, error } = await supabase.storage
     .from(bucket)
     .createSignedUploadUrl(key);
@@ -67,11 +79,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "sign failed" }, { status: 500 });
   }
 
-  // Public URL only meaningful for the public bucket.
+  // Public URL only meaningful for public buckets (raw-videos is private).
   const public_url =
-    bucket === "property-media"
-      ? supabase.storage.from(bucket).getPublicUrl(key).data.publicUrl
-      : null;
+    bucket === "raw-videos"
+      ? null
+      : supabase.storage.from(bucket).getPublicUrl(key).data.publicUrl;
 
   return NextResponse.json({ path: data.path, token: data.token, public_url });
 }

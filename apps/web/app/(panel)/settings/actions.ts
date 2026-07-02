@@ -1,27 +1,37 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { agentProfileInput } from "@emlak/schemas";
 import { createServerSupabase } from "@emlak/db/server";
 
 export type ProfileState = { error?: string; ok?: boolean };
 
-const profile = z.object({
-  full_name: z.string().min(2, "Ad Soyad giriniz").max(120),
-  phone: z.string().max(30).optional().nullable(),
-  agency_name: z.string().max(160).optional().nullable(),
-  bio: z.string().max(1000).optional().nullable(),
-});
+/** "" → null so optional text fields clear cleanly. */
+function s(v: FormDataEntryValue | null): string | null {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t === "" ? null : t;
+}
 
 export async function updateProfile(
   _prev: ProfileState,
   formData: FormData,
 ): Promise<ProfileState> {
-  const parsed = profile.safeParse({
+  const parsed = agentProfileInput.safeParse({
     full_name: formData.get("full_name"),
-    phone: formData.get("phone") || null,
-    agency_name: formData.get("agency_name") || null,
-    bio: formData.get("bio") || null,
+    phone: s(formData.get("phone")),
+    whatsapp: s(formData.get("whatsapp")),
+    agency_name: s(formData.get("agency_name")),
+    bio: s(formData.get("bio")),
+    tagline: s(formData.get("tagline")),
+    brand_color: s(formData.get("brand_color")),
+    logo_url: s(formData.get("logo_url")),
+    banner_url: s(formData.get("banner_url")),
+    instagram: s(formData.get("instagram")),
+    website_url: s(formData.get("website_url")),
+    regions: s(formData.get("regions")),
+    experience_years: s(formData.get("experience_years")),
+    cert_myk: formData.get("cert_myk") === "1",
+    cert_yetki: formData.get("cert_yetki") === "1",
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Geçersiz form" };
@@ -42,5 +52,7 @@ export async function updateProfile(
   if (error) return { error: "Kaydedilemedi. Lütfen tekrar deneyin." };
 
   revalidatePath("/settings");
+  // The public brand surfaces read these fields.
+  revalidatePath("/a/[slug]", "page");
   return { ok: true };
 }
