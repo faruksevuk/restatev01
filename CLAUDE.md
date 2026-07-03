@@ -186,8 +186,11 @@ Defined in `turbo.json` `globalEnv`. Copy `.env.example` → real files (gitigno
   deploy with `--archive=tgz`, then restore `.git`. `vercel build` prebuilt path
   fails on Windows (symlink EPERM) — use cloud build and poll
   `GET https://api.vercel.com/v13/deployments/{url}?teamId=…` → `readyState`.
-- **Real URL:** `emlak-platform-mrkeles61s-projects.vercel.app` (team-scoped).
-  The vanity `emlak-platform.vercel.app` is an **unrelated** project — do not use it.
+- **Real URL:** `https://emlak3b.vercel.app` (alias; the team-scoped
+  `emlak-platform-mrkeles61s-projects.vercel.app` also works). After each deploy run
+  `vercel alias set <deployment-url> emlak3b.vercel.app` so the alias tracks prod.
+  ⚠️ The vanity `emlak-platform.vercel.app` is an **unrelated** project ("Portexa") —
+  never use or share it.
 
 ## Gotchas / lessons
 

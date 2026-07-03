@@ -8,7 +8,11 @@ export const metadata: Metadata = { title: "Randevular" };
 export default function AppointmentsPage() {
   return (
     <div>
-      <PageHeader eyebrow="Planlama" title="Randevular" />
+      <PageHeader
+        eyebrow="Planlama"
+        title="Randevular"
+        description="Yerinde görme taleplerini tek takvimde yönet."
+      />
       <ComingSoon
         icon={CalendarDays}
         title="Randevu talepleri"

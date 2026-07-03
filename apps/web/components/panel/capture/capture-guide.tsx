@@ -1,4 +1,5 @@
 import { Check, X } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
 const DO = [
   "Telefonu YATAY tut — tüm çekim yatay olsun.",
@@ -18,8 +19,8 @@ const DONT = [
 export function CaptureGuide() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-        <h3 className="mb-3 inline-flex items-center gap-2 font-display text-base font-semibold text-ink">
+      <Card className="gap-3 rounded-2xl border-lime-200 bg-lime-50/60 p-5 shadow-card">
+        <h3 className="inline-flex items-center gap-2 font-display text-base font-semibold text-ink">
           <span className="grid h-6 w-6 place-items-center rounded-full bg-lime-100 text-lime-700">
             <Check className="h-3.5 w-3.5" />
           </span>
@@ -33,10 +34,10 @@ export function CaptureGuide() {
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
-        <h3 className="mb-3 inline-flex items-center gap-2 font-display text-base font-semibold text-ink">
+      <Card className="gap-3 rounded-2xl border-danger/20 bg-danger-bg/40 p-5 shadow-card">
+        <h3 className="inline-flex items-center gap-2 font-display text-base font-semibold text-ink">
           <span className="grid h-6 w-6 place-items-center rounded-full bg-danger/15 text-danger">
             <X className="h-3.5 w-3.5" />
           </span>
@@ -50,7 +51,7 @@ export function CaptureGuide() {
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ExternalLink, ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { updateProfile, type ProfileState } from "@/app/(panel)/settings/actions";
 import { uploadWithProgress } from "@/lib/upload-with-progress";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Agent = {
   full_name: string | null;
@@ -36,12 +38,19 @@ const EMPTY: Agent = {
   cert_myk: false, cert_yetki: false,
 };
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mb-4 font-display text-sm font-semibold uppercase tracking-wider text-lime-700">
-      {children}
-    </h2>
-  );
+const DEFAULT_BRAND_COLOR = "#9fe870";
+
+/** Picks a readable text color for the live brand-color button preview. */
+function readableTextColor(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  const raw = m?.[1];
+  if (!raw) return "var(--color-ink)";
+  const n = parseInt(raw, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luma > 140 ? "var(--color-ink)" : "#ffffff";
 }
 
 /** Uploads an image to the public agent-logos bucket, exposes the URL via a
@@ -152,9 +161,19 @@ export function SettingsForm({ agent: input }: { agent: Agent | null }) {
     updateProfile,
     {},
   );
+  const [brandColor, setBrandColor] = useState(
+    agent.brand_color ?? DEFAULT_BRAND_COLOR,
+  );
+
+  // Outcome feedback goes through toasts; useActionState returns a fresh state
+  // object per submit, so this fires on every completed save.
+  useEffect(() => {
+    if (state.ok) toast.success("Kaydedildi");
+    else if (state.error) toast.error(state.error);
+  }, [state]);
 
   return (
-    <form action={action} className="max-w-2xl space-y-10">
+    <form action={action} className="max-w-2xl space-y-6">
       {agent.slug ? (
         <Link
           href={`/a/${agent.slug}`}
@@ -165,137 +184,168 @@ export function SettingsForm({ agent: input }: { agent: Agent | null }) {
         </Link>
       ) : null}
 
-      {/* Marka */}
-      <section>
-        <SectionTitle>Marka</SectionTitle>
-        <div className="space-y-5">
-          <ImageUploader
-            name="logo_url"
-            label="Logo / profil fotoğrafı"
-            hint="Kare görsel önerilir (PNG/JPG, ≤5MB)."
-            initialUrl={agent.logo_url}
-            aspect="square"
-          />
-          <ImageUploader
-            name="banner_url"
-            label="Kapak görseli (opsiyonel)"
-            hint="Vitrin sayfanın üst bandında görünür."
-            initialUrl={agent.banner_url}
-            aspect="wide"
-          />
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-ink">
-              Marka rengi
-            </label>
-            <div className="flex items-center gap-3">
-              <input
-                type="color"
-                name="brand_color"
-                defaultValue={agent.brand_color ?? "#84d626"}
-                className="h-11 w-16 cursor-pointer rounded-lg border border-line bg-surface p-1"
-                aria-label="Marka rengi"
-              />
-              <p className="text-xs text-faint">
-                Vitrin ve ilan sayfalarındaki vurgu rengin.
-              </p>
-            </div>
-          </div>
-          <Field label="Slogan" htmlFor="tagline" hint="Vitrinin üstünde görünür.">
-            <Input
-              id="tagline"
-              name="tagline"
-              defaultValue={agent.tagline ?? ""}
-              placeholder="Anadolu Yakası'nda 10 yıllık güven"
-              maxLength={160}
-            />
-          </Field>
-        </div>
-      </section>
+      {/* One form wraps all tabs; forceMount + hidden-when-inactive keeps every
+          input mounted so hidden fields still submit and state survives tab
+          switches. */}
+      <Tabs defaultValue="profile">
+        <TabsList>
+          <TabsTrigger value="profile">Profil</TabsTrigger>
+          <TabsTrigger value="brand">Marka &amp; Site</TabsTrigger>
+          <TabsTrigger value="trust">Güven</TabsTrigger>
+        </TabsList>
 
-      {/* İletişim */}
-      <section>
-        <SectionTitle>İletişim</SectionTitle>
-        <div className="space-y-5">
-          <Field label="Ad Soyad" htmlFor="full_name">
-            <Input id="full_name" name="full_name" defaultValue={agent.full_name ?? ""} required />
-          </Field>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Telefon" htmlFor="phone">
-              <Input id="phone" name="phone" defaultValue={agent.phone ?? ""} placeholder="+90 5xx xxx xx xx" />
+        {/* Profil */}
+        <TabsContent
+          value="profile"
+          forceMount
+          className="pt-4 data-[state=inactive]:hidden"
+        >
+          <div className="space-y-5">
+            <Field label="Ad Soyad" htmlFor="full_name">
+              <Input id="full_name" name="full_name" defaultValue={agent.full_name ?? ""} required />
             </Field>
-            <Field label="WhatsApp" htmlFor="whatsapp" hint="WhatsApp butonunda kullanılır.">
-              <Input id="whatsapp" name="whatsapp" defaultValue={agent.whatsapp ?? ""} placeholder="+90 5xx xxx xx xx" />
-            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Telefon" htmlFor="phone">
+                <Input id="phone" name="phone" defaultValue={agent.phone ?? ""} placeholder="+90 5xx xxx xx xx" />
+              </Field>
+              <Field label="WhatsApp" htmlFor="whatsapp" hint="WhatsApp butonunda kullanılır.">
+                <Input id="whatsapp" name="whatsapp" defaultValue={agent.whatsapp ?? ""} placeholder="+90 5xx xxx xx xx" />
+              </Field>
+            </div>
             <Field label="Ofis / Acente" htmlFor="agency_name">
               <Input id="agency_name" name="agency_name" defaultValue={agent.agency_name ?? ""} placeholder="Örn. Yıldız Gayrimenkul" />
             </Field>
-            <Field label="Instagram" htmlFor="instagram" hint="Kullanıcı adın.">
-              <Input id="instagram" name="instagram" defaultValue={agent.instagram ?? ""} placeholder="kullanici_adi" />
-            </Field>
-            <Field label="Web sitesi" htmlFor="website_url">
-              <Input id="website_url" name="website_url" defaultValue={agent.website_url ?? ""} placeholder="https://…" />
+            <Field label="Hakkında" htmlFor="bio" hint="Vitrin ve ilan sayfalarında görünür.">
+              <Textarea id="bio" name="bio" defaultValue={agent.bio ?? ""} placeholder="Kısa bir tanıtım…" />
             </Field>
           </div>
-        </div>
-      </section>
+        </TabsContent>
 
-      {/* Güven / Belgeler */}
-      <section>
-        <SectionTitle>Güven & Belgeler</SectionTitle>
-        <div className="space-y-5">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Deneyim (yıl)" htmlFor="experience_years">
+        {/* Marka & Site */}
+        <TabsContent
+          value="brand"
+          forceMount
+          className="pt-4 data-[state=inactive]:hidden"
+        >
+          <div className="space-y-5">
+            <ImageUploader
+              name="logo_url"
+              label="Logo / profil fotoğrafı"
+              hint="Kare görsel önerilir (PNG/JPG, ≤5MB)."
+              initialUrl={agent.logo_url}
+              aspect="square"
+            />
+            <ImageUploader
+              name="banner_url"
+              label="Kapak görseli (opsiyonel)"
+              hint="Vitrin sayfanın üst bandında görünür."
+              initialUrl={agent.banner_url}
+              aspect="wide"
+            />
+            <div>
+              <label
+                htmlFor="brand_color"
+                className="mb-2 block text-sm font-semibold text-ink"
+              >
+                Marka rengi
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="color"
+                  id="brand_color"
+                  name="brand_color"
+                  value={brandColor}
+                  onChange={(e) => setBrandColor(e.target.value)}
+                  className="h-11 w-16 cursor-pointer rounded-lg border border-line bg-surface p-1"
+                  aria-label="Marka rengi"
+                />
+                {/* Live preview: a mini button rendered in the chosen color. */}
+                <span
+                  aria-hidden="true"
+                  className="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold shadow-card transition-colors"
+                  style={{
+                    backgroundColor: brandColor,
+                    color: readableTextColor(brandColor),
+                  }}
+                >
+                  Örnek buton
+                </span>
+                <p className="text-xs text-faint">
+                  Vitrin ve ilan sayfalarındaki vurgu rengin.
+                </p>
+              </div>
+            </div>
+            <Field label="Slogan" htmlFor="tagline" hint="Vitrinin üstünde görünür.">
               <Input
-                id="experience_years"
-                name="experience_years"
-                inputMode="numeric"
-                defaultValue={agent.experience_years != null ? String(agent.experience_years) : ""}
-                placeholder="10"
+                id="tagline"
+                name="tagline"
+                defaultValue={agent.tagline ?? ""}
+                placeholder="Anadolu Yakası'nda 10 yıllık güven"
+                maxLength={160}
               />
             </Field>
-            <Field label="Çalışma bölgelerin" htmlFor="regions" hint="Virgülle ayır.">
-              <Input id="regions" name="regions" defaultValue={agent.regions ?? ""} placeholder="Kadıköy, Ataşehir, Üsküdar" />
-            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Instagram" htmlFor="instagram" hint="Kullanıcı adın.">
+                <Input id="instagram" name="instagram" defaultValue={agent.instagram ?? ""} placeholder="kullanici_adi" />
+              </Field>
+              <Field label="Web sitesi" htmlFor="website_url">
+                <Input id="website_url" name="website_url" defaultValue={agent.website_url ?? ""} placeholder="https://…" />
+              </Field>
+            </div>
           </div>
-          <div className="space-y-2">
-            <label className="flex items-center gap-2.5 text-sm text-ink">
-              <input
-                type="checkbox"
-                name="cert_myk"
-                value="1"
-                defaultChecked={!!agent.cert_myk}
-                className="h-4 w-4 accent-[color:var(--color-accent)]"
-              />
-              MYK Seviye 5 Emlak Danışmanı belgem var
-            </label>
-            <label className="flex items-center gap-2.5 text-sm text-ink">
-              <input
-                type="checkbox"
-                name="cert_yetki"
-                value="1"
-                defaultChecked={!!agent.cert_yetki}
-                className="h-4 w-4 accent-[color:var(--color-accent)]"
-              />
-              Taşınmaz Ticareti Yetki Belgem var
-            </label>
-          </div>
-        </div>
-      </section>
+        </TabsContent>
 
-      {/* Hakkında */}
-      <section>
-        <SectionTitle>Hakkında</SectionTitle>
-        <Field label="Kısa tanıtım" htmlFor="bio" hint="Vitrin ve ilan sayfalarında görünür.">
-          <Textarea id="bio" name="bio" defaultValue={agent.bio ?? ""} placeholder="Kısa bir tanıtım…" />
-        </Field>
-      </section>
+        {/* Güven */}
+        <TabsContent
+          value="trust"
+          forceMount
+          className="pt-4 data-[state=inactive]:hidden"
+        >
+          <div className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Deneyim (yıl)" htmlFor="experience_years">
+                <Input
+                  id="experience_years"
+                  name="experience_years"
+                  inputMode="numeric"
+                  defaultValue={agent.experience_years != null ? String(agent.experience_years) : ""}
+                  placeholder="10"
+                />
+              </Field>
+              <Field label="Çalışma bölgelerin" htmlFor="regions" hint="Virgülle ayır.">
+                <Input id="regions" name="regions" defaultValue={agent.regions ?? ""} placeholder="Kadıköy, Ataşehir, Üsküdar" />
+              </Field>
+            </div>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  name="cert_myk"
+                  value="1"
+                  defaultChecked={!!agent.cert_myk}
+                  className="h-4 w-4 accent-[color:var(--color-accent)]"
+                />
+                MYK Seviye 5 Emlak Danışmanı belgem var
+              </label>
+              <label className="flex items-center gap-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  name="cert_yetki"
+                  value="1"
+                  defaultChecked={!!agent.cert_yetki}
+                  className="h-4 w-4 accent-[color:var(--color-accent)]"
+                />
+                Taşınmaz Ticareti Yetki Belgem var
+              </label>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <div className="flex items-center gap-3">
         <Button type="submit" size="lg" disabled={pending}>
           {pending ? "Kaydediliyor…" : "Kaydet"}
         </Button>
-        {state.ok ? <span className="text-sm text-success">Kaydedildi.</span> : null}
-        {state.error ? <span className="text-sm text-danger">{state.error}</span> : null}
       </div>
     </form>
   );

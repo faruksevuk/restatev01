@@ -2,30 +2,31 @@ import Link from "next/link";
 import { ArrowRight, Camera, Cpu, Share2, Sparkles } from "lucide-react";
 import { Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import { TourFrame } from "@/components/tour-frame";
 import { SiteHeader } from "@/components/motion/site-header";
-import { Reveal } from "@/components/motion/reveal";
+import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { StaggerGroup } from "@/components/motion/stagger-group";
-import { RevealItem } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
 import { MagneticButton } from "@/components/motion/magnetic-button";
 import { GradientHero } from "@/components/motion/gradient-hero";
+import { HeroVisual } from "@/components/marketing/hero-visual";
+import { BrowserFrame } from "@/components/marketing/device-frame";
+import { FeatureShowcase } from "@/components/marketing/feature-showcase";
 
 const steps = [
-  { icon: Camera, title: "Çek", body: "Telefonunla mekânı yavaşça ve düzgün gez, videoyu yükle." },
-  { icon: Cpu, title: "Dönüştür", body: "Sistem videoyu otomatik olarak fotogerçekçi bir 3B tura çevirir." },
-  { icon: Share2, title: "Paylaş", body: "SEO uyumlu ilan sayfası oluştur, her yere paylaş veya göm." },
+  { icon: Camera, title: "Çek", body: "Telefonunla mekânı yavaşça gez; rehber sana yol gösterir. Videoyu tek dokunuşla yükle." },
+  { icon: Cpu, title: "Dönüştür", body: "Sistem videoyu otomatik olarak fotogerçekçi, gezilebilir bir 3B tura çevirir." },
+  { icon: Share2, title: "Paylaş", body: "SEO'lu ilan sayfan hazır: WhatsApp'ta paylaş, Sahibinden ilanına göm, vitrinine ekle." },
 ];
 
 const stats = [
   { to: 10, suffix: " dk", label: "İçinde yayına al" },
-  { to: 3, prefix: "", suffix: "B", label: "Otomatik 3B tur" },
+  { to: 3, suffix: "B", label: "Otomatik gezilebilir tur" },
   { to: 100, suffix: "%", label: "Mobil uyumlu" },
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh overflow-x-clip">
       <SiteHeader>
         <Wordmark />
         <nav className="flex items-center gap-1 sm:gap-2">
@@ -42,17 +43,17 @@ export default function Home() {
       </SiteHeader>
 
       <main className="mx-auto max-w-6xl px-6">
-        {/* Hero */}
-        <section className="relative grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_1fr] lg:py-24">
+        {/* Hero — product-forward: huge promise + the real dashboard in a frame */}
+        <section className="relative pb-10 pt-14 lg:pt-20">
           <GradientHero />
-          <div>
+          <div className="relative mx-auto max-w-3xl text-center">
             <Reveal>
               <p className="eyebrow mb-4 inline-flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5" /> Emlak · Telefonla 3B tur
               </p>
             </Reveal>
             <Reveal delay={0.05}>
-              <h1 className="font-display text-[clamp(2.5rem,6.5vw,5rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
+              <h1 className="font-display text-[clamp(2.5rem,6.5vw,4.75rem)] font-bold leading-[1.04] tracking-[-0.03em] text-ink">
                 Telefon videosunu{" "}
                 <span className="box-decoration-clone rounded-xl bg-ink px-3 py-1 text-accent [-webkit-box-decoration-break:clone]">
                   gezilebilir 3B tura
@@ -61,13 +62,13 @@ export default function Home() {
               </h1>
             </Reveal>
             <Reveal delay={0.12}>
-              <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-                Alıcılar mülkü kendileri gezsin. Her ilana özel, paylaşılabilir ve
-                yerleştirilebilir bir 3B tur — otomatik, sunucu tarafında üretilir.
+              <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted">
+                Alıcılar mülkü kendileri gezsin. Rehberli çekim, otomatik 3B tur,
+                SEO&apos;lu ilan sayfası, markalı vitrin ve WhatsApp paylaşımı — hepsi tek panelde.
               </p>
             </Reveal>
             <Reveal delay={0.18}>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <MagneticButton>
                   <Link href="/register">
                     <Button size="xl">
@@ -82,11 +83,17 @@ export default function Home() {
             </Reveal>
           </div>
 
-          <Reveal delay={0.1}>
-            <TourFrame className="aspect-[4/3] lg:aspect-square" caption="Telefonla çek — biz 3B tura dönüştürelim.">
-              <p className="font-display text-2xl font-semibold">Mekânı hissettir.</p>
-            </TourFrame>
-          </Reveal>
+          <div className="relative mx-auto mt-12 max-w-4xl lg:mt-16">
+            <HeroVisual>
+              <BrowserFrame
+                src="/screens/dashboard.webp"
+                alt="emlak 3B panel — ilanlar, turlar ve talepler tek ekranda"
+                width={1280}
+                height={800}
+                priority
+              />
+            </HeroVisual>
+          </div>
         </section>
 
         {/* Stat strip */}
@@ -94,7 +101,6 @@ export default function Home() {
           {stats.map((s) => (
             <RevealItem key={s.label} className="text-center">
               <p className="font-display text-4xl font-bold tabular-nums text-ink sm:text-5xl">
-                {s.prefix ?? ""}
                 <CountUp to={s.to} />
                 {s.suffix}
               </p>
@@ -103,8 +109,11 @@ export default function Home() {
           ))}
         </StaggerGroup>
 
+        {/* Feature showcase — every function, visible */}
+        <FeatureShowcase />
+
         {/* Three-step */}
-        <section className="py-16 sm:py-24">
+        <section className="border-t border-line py-16 sm:py-24">
           <Reveal className="mb-10 max-w-xl">
             <p className="eyebrow mb-3">Nasıl çalışır</p>
             <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.75rem)] font-bold tracking-[-0.02em] text-ink">
@@ -134,7 +143,7 @@ export default function Home() {
           </StaggerGroup>
         </section>
 
-        {/* Dark CTA band */}
+        {/* Dark forest CTA band */}
         <Reveal>
           <section className="relative mb-20 overflow-hidden rounded-[30px] border border-[var(--color-dark-line)] bg-[var(--color-dark)] px-8 py-16 text-center sm:py-20">
             <div className="absolute inset-0 opacity-70" style={{ backgroundImage: "var(--gradient-lime-mesh)" }} />

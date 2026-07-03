@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Info, RotateCcw, Upload } from "lucide-react";
 import { validateCaptureVideo } from "@emlak/schemas";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 function fmtDuration(sec: number | null): string {
   if (sec == null || !Number.isFinite(sec)) return "—";
@@ -39,8 +40,8 @@ export function VideoReview({
   const blocked = check.level === "block";
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border border-line bg-dark">
+    <Card className="gap-4 rounded-2xl p-5 shadow-card">
+      <div className="overflow-hidden rounded-xl border border-line bg-dark">
         <video
           ref={videoRef}
           src={url}
@@ -115,6 +116,6 @@ export function VideoReview({
           <Upload className="h-4 w-4" /> Yükle
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

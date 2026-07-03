@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/panel/empty-state";
 import { StaggerGroup } from "@/components/motion/stagger-group";
 import { RevealItem } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
+import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Analitik" };
 export const dynamic = "force-dynamic";
@@ -114,28 +115,27 @@ export default async function AnalyticsPage() {
         <div className="space-y-8">
           <StaggerGroup className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {cards.map(({ label, value, icon: Icon }) => (
-              <RevealItem
-                key={label}
-                className="rounded-[22px] border border-line bg-surface p-5 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-faint">
-                    {label}
-                  </span>
-                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                </div>
-                <p className="mt-3 font-display text-4xl font-bold tabular-nums text-ink">
-                  <CountUp to={value} />
-                </p>
+              <RevealItem key={label} className="h-full">
+                <Card className="h-full gap-0 rounded-[22px] p-5 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-faint">
+                      {label}
+                    </span>
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 font-display text-4xl font-bold tabular-nums text-ink">
+                    <CountUp to={value} />
+                  </p>
+                </Card>
               </RevealItem>
             ))}
           </StaggerGroup>
 
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             {/* 14-day trend */}
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
+            <Card className="gap-0 rounded-2xl p-5 shadow-soft">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-display text-lg font-semibold text-ink">
                   Son 14 gün · görüntülenme
@@ -162,10 +162,10 @@ export default async function AnalyticsPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
 
             {/* Conversion */}
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
+            <Card className="gap-0 rounded-2xl p-5 shadow-soft">
               <h2 className="font-display text-lg font-semibold text-ink">
                 Dönüşüm
               </h2>
@@ -178,12 +178,12 @@ export default async function AnalyticsPage() {
               <p className="mt-4 text-xs text-faint">
                 {totals.lead} talep / {totals.page_view} görüntülenme
               </p>
-            </div>
+            </Card>
           </div>
 
           {/* Per-property table */}
           {propRows.length > 0 ? (
-            <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-soft">
+            <Card className="gap-0 overflow-x-auto rounded-2xl py-0 shadow-soft">
               <table className="w-full min-w-[480px] text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-faint">
@@ -206,7 +206,7 @@ export default async function AnalyticsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Card>
           ) : null}
         </div>
       )}

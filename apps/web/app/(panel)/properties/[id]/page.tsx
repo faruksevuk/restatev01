@@ -6,6 +6,13 @@ import { PropertyForm } from "@/components/panel/property-form";
 import { PhotoManager } from "@/components/panel/photo-manager";
 import { PublishBar } from "@/components/panel/publish-bar";
 import { CaptureTour } from "@/components/panel/capture-tour";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "İlanı düzenle" };
 export const dynamic = "force-dynamic";
@@ -74,29 +81,36 @@ export default async function EditPropertyPage({
         coverUrl={property.cover_url}
       />
 
-      <div>
-        <h3 className="mb-4 font-display text-lg font-semibold text-ink">
-          İlan bilgileri
-        </h3>
-        <PropertyForm
-          mode="edit"
-          propertyId={property.id}
-          defaultValues={{
-            title: property.title,
-            type: property.type,
-            price: property.price != null ? String(property.price) : "",
-            currency: property.currency,
-            area_m2: property.area_m2 != null ? String(property.area_m2) : "",
-            rooms: property.rooms ?? "",
-            district: property.district ?? "",
-            city: property.city ?? "",
-            address: property.address ?? "",
-            description: property.description ?? "",
-            lat: property.lat,
-            lng: property.lng,
-          }}
-        />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-display text-lg text-ink">
+            İlan bilgileri
+          </CardTitle>
+          <CardDescription>
+            Başlık, fiyat, konum ve açıklamayı buradan güncelle.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <PropertyForm
+            mode="edit"
+            propertyId={property.id}
+            defaultValues={{
+              title: property.title,
+              type: property.type,
+              price: property.price != null ? String(property.price) : "",
+              currency: property.currency,
+              area_m2: property.area_m2 != null ? String(property.area_m2) : "",
+              rooms: property.rooms ?? "",
+              district: property.district ?? "",
+              city: property.city ?? "",
+              address: property.address ?? "",
+              description: property.description ?? "",
+              lat: property.lat,
+              lng: property.lng,
+            }}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

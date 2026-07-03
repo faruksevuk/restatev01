@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 import { createServerSupabase } from "@emlak/db/server";
 import { PageHeader } from "@/components/panel/page-header";
+import { OnboardingChecklist } from "@/components/panel/onboarding-checklist";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { TourFrame } from "@/components/tour-frame";
 import { StaggerGroup } from "@/components/motion/stagger-group";
 import { RevealItem } from "@/components/motion/reveal";
@@ -36,27 +39,37 @@ async function loadDashboard() {
   // Scope property reads to the current agent. The properties_select RLS policy
   // also exposes every *published* listing (it serves the public site), so the
   // panel must filter by owner or it would show other agents' listings.
-  const [props, published, tours, leads, recent] = await Promise.all([
-    supabase.from("properties").select("*", head).eq("agent_id", user.id),
-    supabase
-      .from("properties")
-      .select("*", head)
-      .eq("agent_id", user.id)
-      .eq("status", "published"),
-    supabase.from("tours").select("*", head),
-    supabase.from("leads").select("*", head),
-    supabase
-      .from("properties")
-      .select("id, title, district, city, status, has_tour")
-      .eq("agent_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(5),
-  ]);
+  const [agent, props, published, tours, leads, jobs, recent] =
+    await Promise.all([
+      supabase
+        .from("agents")
+        .select("full_name, phone, whatsapp")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase.from("properties").select("*", head).eq("agent_id", user.id),
+      supabase
+        .from("properties")
+        .select("*", head)
+        .eq("agent_id", user.id)
+        .eq("status", "published"),
+      supabase.from("tours").select("*", head),
+      supabase.from("leads").select("*", head),
+      supabase.from("jobs").select("*", head),
+      supabase
+        .from("properties")
+        .select("id, title, district, city, status, has_tour")
+        .eq("agent_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
+  const a = agent.data;
   return {
     properties: props.count ?? 0,
     published: published.count ?? 0,
     tours: tours.count ?? 0,
     leads: leads.count ?? 0,
+    jobs: jobs.count ?? 0,
+    profileDone: Boolean(a?.full_name && (a.phone || a.whatsapp)),
     recent: recent.data ?? [],
   };
 }
@@ -69,6 +82,13 @@ export default async function DashboardPage() {
     { label: "3B Tur", value: c.tours, icon: Boxes },
     { label: "Talep", value: c.leads, icon: Inbox },
   ];
+  const checklist = {
+    profileDone: c.profileDone,
+    listingDone: c.properties > 0,
+    videoDone: c.jobs > 0,
+    publishDone: c.published > 0,
+  };
+  const allDone = Object.values(checklist).every(Boolean);
 
   return (
     <div>
@@ -77,40 +97,33 @@ export default async function DashboardPage() {
         title="Panel"
         description="İlanlarının, turlarının ve gelen taleplerin özeti."
         action={
-          <div className="flex flex-wrap gap-2">
-            <Link href="/capture">
-              <Button>
-                <Video className="h-4 w-4" />
-                3B Tur çek
-              </Button>
-            </Link>
-            <Link href="/properties/new">
-              <Button variant="outline">
-                <Plus className="h-4 w-4" />
-                Yeni ilan
-              </Button>
-            </Link>
-          </div>
+          <Link href="/properties/new">
+            <Button variant="outline">
+              <Plus className="h-4 w-4" />
+              Yeni ilan
+            </Button>
+          </Link>
         }
       />
 
+      {!allDone ? <OnboardingChecklist {...checklist} /> : null}
+
       <StaggerGroup className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
-          <RevealItem
-            key={label}
-            className="rounded-[22px] border border-line bg-surface p-5 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-faint">
-                {label}
-              </span>
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
-                <Icon className="h-4 w-4" />
-              </span>
-            </div>
-            <p className="mt-3 font-display text-4xl font-bold tabular-nums text-ink">
-              <CountUp to={value} />
-            </p>
+          <RevealItem key={label}>
+            <Card className="gap-0 rounded-[22px] border-line p-5 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-lift">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-faint">
+                  {label}
+                </span>
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
+                  <Icon className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 font-display text-4xl font-bold tabular-nums text-ink">
+                <CountUp to={value} />
+              </p>
+            </Card>
           </RevealItem>
         ))}
       </StaggerGroup>
@@ -151,41 +164,47 @@ export default async function DashboardPage() {
               Tümü <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
-            {c.recent.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={`/properties/${p.id}`}
-                  className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2/50"
-                >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-accent/80">
-                    <Building2 className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate font-medium text-ink">{p.title}</p>
-                      {p.has_tour ? (
-                        <Boxes className="h-3.5 w-3.5 shrink-0 text-accent" />
-                      ) : null}
-                    </div>
-                    <p className="truncate text-sm text-faint">
-                      {[p.district, p.city].filter(Boolean).join(", ") || "—"}
-                    </p>
-                  </div>
-                  <span
-                    className={
-                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium " +
-                      (p.status === "published"
-                        ? "bg-success/15 text-success"
-                        : "bg-surface-2 text-muted")
-                    }
+          <Card className="gap-0 overflow-hidden rounded-2xl border-line py-0 shadow-card">
+            <ul className="divide-y divide-line">
+              {c.recent.map((p) => (
+                <li key={p.id}>
+                  <Link
+                    href={`/properties/${p.id}`}
+                    className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2/50"
                   >
-                    {statusLabel[p.status] ?? p.status}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface text-accent/80">
+                      <Building2 className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium text-ink">
+                          {p.title}
+                        </p>
+                        {p.has_tour ? (
+                          <Boxes className="h-3.5 w-3.5 shrink-0 text-accent" />
+                        ) : null}
+                      </div>
+                      <p className="truncate text-sm text-faint">
+                        {[p.district, p.city].filter(Boolean).join(", ") || "—"}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        p.status === "published" ? "default" : "secondary"
+                      }
+                      className={
+                        p.status === "published"
+                          ? "bg-success/15 text-success"
+                          : undefined
+                      }
+                    >
+                      {statusLabel[p.status] ?? p.status}
+                    </Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </section>
       )}
     </div>

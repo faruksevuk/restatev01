@@ -1,20 +1,35 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 import { signUp, type AuthState } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 
 export function RegisterForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
 
+  // Outcome feedback goes through sonner; field-level validation stays inline.
+  useEffect(() => {
+    if (state.error) toast.error(state.error);
+  }, [state]);
+
+  // Terminal state: account created, email confirmation pending — stays in-form.
   if (state.message) {
     return (
-      <div className="rounded-xl border border-accent/30 bg-accent/10 px-4 py-5 text-sm text-ink">
-        {state.message}
-      </div>
+      <Card className="gap-0 rounded-xl border-accent/40 bg-lime-50 p-5 shadow-none">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-lime-700" aria-hidden />
+          <div>
+            <p className="font-semibold text-ink">Hesabın hazır</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{state.message}</p>
+          </div>
+        </div>
+      </Card>
     );
   }
 
@@ -52,19 +67,13 @@ export function RegisterForm() {
         />
       </Field>
 
-      {state.error ? (
-        <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
-          {state.error}
-        </p>
-      ) : null}
-
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
         {pending ? "Hesap oluşturuluyor…" : "Hesap oluştur"}
       </Button>
 
       <p className="pt-1 text-center text-sm text-muted">
         Zaten hesabın var mı?{" "}
-        <Link href="/login" className="text-accent hover:text-accent-strong">
+        <Link href="/login" className="font-semibold text-lime-700 hover:underline">
           Giriş yap
         </Link>
       </p>

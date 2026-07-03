@@ -8,7 +8,11 @@ export const metadata: Metadata = { title: "Fizibilite" };
 export default function FeasibilityPage() {
   return (
     <div>
-      <PageHeader eyebrow="Arsa" title="Fizibilite" />
+      <PageHeader
+        eyebrow="Arsa"
+        title="Fizibilite"
+        description="Arsa ilanları için hızlı imar ve değer hesabı."
+      />
       <ComingSoon
         icon={Calculator}
         title="İmar / fizibilite hesabı"

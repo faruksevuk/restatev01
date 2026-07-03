@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
+import { Card } from "@/components/ui/card";
 import { PropertyCard, type CardProperty } from "@/components/public/property-card";
 import { ResultsMap } from "@/components/public/results-map";
 import { StaggerGroup } from "@/components/motion/stagger-group";
@@ -91,10 +92,8 @@ export default async function SearchPage({
         </div>
 
         {/* Filters — native GET form (works without JS, SSR-friendly) */}
-        <form
-          method="GET"
-          className="mb-8 rounded-2xl border border-line bg-surface p-4 shadow-soft"
-        >
+        <Card className="mb-8 gap-0 rounded-2xl border-line p-4 shadow-soft">
+        <form method="GET">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="İlçe" htmlFor="district">
               <Input id="district" name="district" defaultValue={sp.district ?? ""} placeholder="Kadıköy" />
@@ -143,6 +142,7 @@ export default async function SearchPage({
             </div>
           </div>
         </form>
+        </Card>
 
         <p className="mb-4 text-sm text-muted">
           {count ?? 0} ilan bulundu

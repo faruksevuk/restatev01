@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 
 export function LeadForm({ propertyId }: { propertyId: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
-  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -17,10 +17,9 @@ export function LeadForm({ propertyId }: { propertyId: string }) {
     const fd = new FormData(form);
     const consent = fd.get("kvkk_consent") === "on";
     if (!consent) {
-      setError("Devam etmek için KVKK onayı gereklidir.");
+      toast.error("Devam etmek için KVKK onayı gereklidir.");
       return;
     }
-    setError(null);
     setState("sending");
     const res = await fetch("/api/leads", {
       method: "POST",
@@ -36,9 +35,10 @@ export function LeadForm({ propertyId }: { propertyId: string }) {
     if (res.ok) {
       setState("done");
       form.reset();
+      toast.success("Talebiniz alındı");
     } else {
       const j = await res.json().catch(() => ({}));
-      setError(
+      toast.error(
         res.status === 429
           ? "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin."
           : (j.error ?? "Gönderilemedi. Lütfen tekrar deneyin."),
@@ -106,8 +106,6 @@ export function LeadForm({ propertyId }: { propertyId: string }) {
           kapsamında işlenmesini kabul ediyorum.
         </span>
       </label>
-
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={state === "sending"}>
         {state === "sending" ? "Gönderiliyor…" : "Danışmana ulaş"}

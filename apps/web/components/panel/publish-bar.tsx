@@ -1,14 +1,26 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Globe, EyeOff, ExternalLink, Trash2, Check, Copy } from "lucide-react";
+import { Globe, EyeOff, ExternalLink, Trash2, Copy } from "lucide-react";
+import { toast } from "sonner";
 import {
   setPublish,
   deleteProperty,
 } from "@/app/(panel)/properties/actions";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export function PublishBar({
   propertyId,
@@ -23,7 +35,6 @@ export function PublishBar({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [copied, setCopied] = useState(false);
   const published = status === "published";
   const publicUrl = `${siteUrl}/p/${slug}`;
 
@@ -47,22 +58,18 @@ export function PublishBar({
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {published ? (
           <>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 navigator.clipboard.writeText(publicUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
+                toast.success("Bağlantı kopyalandı");
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted transition-colors hover:text-ink"
             >
-              {copied ? (
-                <Check className="h-4 w-4 text-success" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
+              <Copy className="h-4 w-4" />
               Bağlantıyı kopyala
-            </button>
+            </Button>
             <Link href={`/p/${slug}`} target="_blank">
               <Button variant="outline" size="sm">
                 <ExternalLink className="h-4 w-4" />
@@ -78,8 +85,15 @@ export function PublishBar({
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              await setPublish(propertyId, !published);
-              router.refresh();
+              try {
+                await setPublish(propertyId, !published);
+                toast.success(published ? "Yayından kaldırıldı" : "İlan yayında");
+                router.refresh();
+              } catch (e) {
+                toast.error(
+                  e instanceof Error ? e.message : "İşlem başarısız — tekrar dene.",
+                );
+              }
             })
           }
         >
@@ -96,19 +110,38 @@ export function PublishBar({
           )}
         </Button>
 
-        <button
-          type="button"
-          aria-label="İlanı sil"
-          disabled={pending}
-          onClick={() => {
-            if (confirm("Bu ilanı silmek istediğine emin misin?")) {
-              startTransition(() => deleteProperty(propertyId));
-            }
-          }}
-          className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition-colors hover:border-danger/40 hover:text-danger"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <button
+              type="button"
+              aria-label="İlanı sil"
+              disabled={pending}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Bu ilanı silmek istediğine emin misin?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                İlan, fotoğrafları ve varsa 3B turu kalıcı olarak silinir. Bu
+                işlem geri alınamaz.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Vazgeç</AlertDialogCancel>
+              <AlertDialogAction
+                className={buttonVariants({ variant: "destructive" })}
+                onClick={() => startTransition(() => deleteProperty(propertyId))}
+              >
+                Sil
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

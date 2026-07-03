@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Boxes, MapPin, ImageIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 const currencySymbol: Record<string, string> = { TRY: "₺", USD: "$", EUR: "€" };
 const typeLabel: Record<string, string> = {
@@ -33,7 +34,7 @@ export function PropertyCard({ p }: { p: CardProperty }) {
   return (
     <Link
       href={`/p/${p.slug}`}
-      className="group overflow-hidden rounded-2xl border border-line bg-surface shadow-soft transition-shadow hover:shadow-card"
+      className="group block overflow-hidden rounded-2xl border border-line bg-surface shadow-soft transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-card"
     >
       <div className="relative aspect-[4/3] bg-surface-2">
         {p.cover_url ? (
@@ -50,9 +51,12 @@ export function PropertyCard({ p }: { p: CardProperty }) {
           </div>
         )}
         {p.has_tour ? (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-accent/40 bg-base/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent backdrop-blur">
+          <Badge
+            variant="outline"
+            className="absolute left-3 top-3 border-accent/40 bg-base/80 text-[10px] font-semibold uppercase tracking-wide text-accent backdrop-blur"
+          >
             <Boxes className="h-3 w-3" /> 3B Tur
-          </span>
+          </Badge>
         ) : null}
       </div>
       <div className="p-4">
@@ -63,17 +67,19 @@ export function PropertyCard({ p }: { p: CardProperty }) {
             <MapPin className="h-3.5 w-3.5" /> {location}
           </p>
         ) : null}
-        <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-muted">
-          <span className="rounded-full bg-surface-2 px-2 py-0.5">
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <Badge variant="secondary" className="font-normal text-muted">
             {typeLabel[p.type] ?? p.type}
-          </span>
+          </Badge>
           {p.rooms ? (
-            <span className="rounded-full bg-surface-2 px-2 py-0.5">{p.rooms}</span>
+            <Badge variant="secondary" className="font-normal text-muted">
+              {p.rooms}
+            </Badge>
           ) : null}
           {p.area_m2 != null ? (
-            <span className="rounded-full bg-surface-2 px-2 py-0.5">
+            <Badge variant="secondary" className="font-normal text-muted">
               {p.area_m2} m²
-            </span>
+            </Badge>
           ) : null}
         </div>
       </div>

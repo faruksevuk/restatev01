@@ -46,9 +46,9 @@ export default function AuthLayout({
         </p>
       </aside>
 
-      {/* Form column */}
-      <main className="flex flex-col justify-center px-6 py-12 sm:px-10">
-        <div className="mx-auto w-full max-w-sm">
+      {/* Form column — tinted surface so the form card lifts off the page */}
+      <main className="flex flex-col justify-center bg-surface-2 px-6 py-12 sm:px-10">
+        <div className="mx-auto w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <Wordmark />
           </div>

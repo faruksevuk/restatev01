@@ -14,6 +14,7 @@ import { LazyMap } from "@/components/public/lazy-map";
 import { ShareButton } from "@/components/public/share-button";
 import { LeadForm } from "@/components/public/lead-form";
 import { TrackView } from "@/components/public/track";
+import { Card } from "@/components/ui/card";
 import { Reveal, RevealItem } from "@/components/motion/reveal";
 import { StaggerGroup } from "@/components/motion/stagger-group";
 
@@ -217,19 +218,18 @@ export default async function PublicPropertyPage({
           gap={0.06}
         >
           {facts.map(({ icon: Icon, label, value }) => (
-            <RevealItem
-              key={label}
-              className="rounded-[18px] border border-line bg-surface p-4 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-lift"
-            >
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
-                <Icon className="h-4 w-4" />
-              </span>
-              <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-faint">
-                {label}
-              </div>
-              <p className="mt-0.5 font-display text-lg font-semibold text-ink">
-                {value}
-              </p>
+            <RevealItem key={label}>
+              <Card className="h-full gap-0 rounded-[18px] border-line p-4 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-lift">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime-100 text-lime-700">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-faint">
+                  {label}
+                </div>
+                <p className="mt-0.5 font-display text-lg font-semibold text-ink">
+                  {value}
+                </p>
+              </Card>
             </RevealItem>
           ))}
         </StaggerGroup>
@@ -265,7 +265,8 @@ export default async function PublicPropertyPage({
 
         {/* Agent contact + lead form — lead card sticks on desktop */}
         <section className="mt-12 grid items-start gap-6 lg:grid-cols-[1fr_1.1fr]">
-          <Reveal className="rounded-[22px] border border-line bg-surface p-6 shadow-card">
+          <Reveal>
+            <Card className="gap-0 rounded-[22px] border-line p-6 shadow-card">
             <p className="eyebrow mb-3">Danışman</p>
             {agent ? (
               <>
@@ -327,17 +328,17 @@ export default async function PublicPropertyPage({
                 </div>
               </>
             ) : null}
+            </Card>
           </Reveal>
 
-          <Reveal
-            delay={0.05}
-            className="rounded-[22px] border border-line bg-surface p-6 shadow-card lg:sticky lg:top-8"
-          >
-            <p className="eyebrow mb-1">İletişim</p>
-            <h2 className="mb-4 font-display text-2xl font-semibold text-ink">
-              Bu mülkle ilgileniyorum
-            </h2>
-            <LeadForm propertyId={property.id} />
+          <Reveal delay={0.05} className="lg:sticky lg:top-8">
+            <Card className="gap-0 rounded-[22px] border-line p-6 shadow-card">
+              <p className="eyebrow mb-1">İletişim</p>
+              <h2 className="mb-4 font-display text-2xl font-semibold text-ink">
+                Bu mülkle ilgileniyorum
+              </h2>
+              <LeadForm propertyId={property.id} />
+            </Card>
           </Reveal>
         </section>
       </main>

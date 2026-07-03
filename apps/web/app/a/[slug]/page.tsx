@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Building2,
-  Boxes,
   MessageCircle,
   Phone,
   Instagram,
@@ -15,6 +14,7 @@ import {
   Briefcase,
 } from "lucide-react";
 import { createPublicClient } from "@emlak/db/public";
+import { Badge } from "@/components/ui/badge";
 import { Wordmark } from "@/components/brand";
 import { PropertyCard, type CardProperty } from "@/components/public/property-card";
 import { StaggerGroup } from "@/components/motion/stagger-group";
@@ -187,13 +187,14 @@ export default async function AgentProfilePage({
         {chips.length > 0 ? (
           <div className="mt-4 flex flex-wrap gap-2">
             {chips.map((c) => (
-              <span
+              <Badge
                 key={c.label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink shadow-soft"
+                variant="outline"
+                className="gap-1.5 border-line bg-surface px-3 py-1.5 text-sm font-normal text-ink shadow-soft [&>svg]:size-4"
               >
                 <c.icon className="h-4 w-4 text-accent" />
                 {c.label}
-              </span>
+              </Badge>
             ))}
           </div>
         ) : null}
