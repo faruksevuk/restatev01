@@ -4,7 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { FloorplanWizard } from "./FloorplanWizard";
 import { saveFloorplan } from "@/app/(admin)/admin/(protected)/floorplan/actions";
-import type { FloorPlan } from "@/lib/floorplan/types";
+import type { FloorPlan } from "@/lib/floorplan/model";
 
 const FloorplanEditor = dynamic(
   () => import("./FloorplanEditor.client").then((m) => m.FloorplanEditor),

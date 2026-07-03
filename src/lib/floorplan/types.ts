@@ -18,12 +18,6 @@ export type Zone = "social" | "private" | "service";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
-export type Room = Rect & {
-  id: string;
-  type: RoomType;
-  label: string; // editable display name (Turkish)
-};
-
 export type Facade = "top" | "right" | "bottom" | "left";
 export type Orientation = "N" | "E" | "S" | "W";
 export type TemplateId = "rect-h" | "rect-v" | "square" | "l-shape" | "detached";
@@ -42,26 +36,6 @@ export type FloorPlanInput = {
   balconies: number;
 };
 
-export type Door = {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number; // the opening segment (metres)
-  nx: number;
-  ny: number; // unit normal pointing into the room the leaf swings toward
-  kind: "entry" | "interior";
-};
-
-export type FloorPlan = {
-  version: 1;
-  input: FloorPlanInput;
-  footprint: Rect;
-  regions: Rect[];
-  exteriorEdges: Facade[];
-  rooms: Room[];
-};
-
-export const CIRCULATION: RoomType[] = ["antre", "koridor"];
 export const isCirculation = (t: RoomType) => t === "antre" || t === "koridor";
 
 export const ROOM_LABELS: Record<RoomType, string> = {

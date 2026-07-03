@@ -2,9 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { generateFloorPlan } from "@/lib/floorplan/generate";
+import type { FloorPlan } from "@/lib/floorplan/model";
 import {
   TEMPLATE_LABELS,
-  type FloorPlan,
   type FloorPlanInput,
   type TemplateId,
   type Facade,

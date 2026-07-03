@@ -1,59 +1,78 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Stage, Layer, Rect, Text, Line, Path, Group, Transformer } from "react-konva";
-import type Konva from "konva";
-import { planBounds } from "@/lib/floorplan/generate";
-import { deriveDoors } from "@/lib/floorplan/doors";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Stage, Layer, Rect, Text, Line, Path } from "react-konva";
 import {
-  ROOM_LABELS,
-  ROOM_ZONE,
-  ZONE_FILL,
-  isCirculation,
+  leafRects,
+  doorGeom,
+  planBounds,
+  sharedWall,
   type FloorPlan,
-  type Rect as MRect,
-  type Room,
-  type RoomType,
-} from "@/lib/floorplan/types";
+  type Node,
+  type Leaf,
+  type Door,
+} from "@/lib/floorplan/model";
+import { ROOM_LABELS, ROOM_ZONE, ZONE_FILL, isCirculation, type Rect as MRect, type RoomType } from "@/lib/floorplan/types";
 
 const SCALE = 46;
 const GRID = 0.25;
+const MIN_ROOM = 1.2; // metres — smallest a wall drag may leave
 const CIRC = "#efeadf";
 const snap = (m: number) => Math.round(m / GRID) * GRID;
 
-const TYPE_OPTIONS: RoomType[] = [
-  "salon", "ebeveyn", "yatak", "cocuk", "mutfak",
-  "banyo", "ebeveyn_banyo", "wc", "antre", "koridor", "balkon",
-];
+const TYPE_OPTIONS: RoomType[] = ["salon", "ebeveyn", "yatak", "cocuk", "mutfak", "banyo", "ebeveyn_banyo", "wc", "antre", "koridor"];
 
-function footprintOf(regions: MRect[]): MRect {
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const r of regions) {
-    minX = Math.min(minX, r.x); minY = Math.min(minY, r.y);
-    maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h);
-  }
-  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+let counter = 1000;
+const uid = (p: string) => `${p}${counter++}`;
+
+// ── immutable tree ops ──────────────────────────────────────────────────────
+function setPos(node: Node, id: string, pos: number): Node {
+  if (node.kind === "leaf") return node;
+  if (node.id === id) return { ...node, pos };
+  return { ...node, a: setPos(node.a, id, pos), b: setPos(node.b, id, pos) };
+}
+function replaceLeaf(node: Node, id: string, repl: Node): Node {
+  if (node.kind === "leaf") return node.id === id ? repl : node;
+  return { ...node, a: replaceLeaf(node.a, id, repl), b: replaceLeaf(node.b, id, repl) };
+}
+function patchLeaf(node: Node, id: string, patch: Partial<Leaf["room"]>): Node {
+  if (node.kind === "leaf") return node.id === id && node.room ? { ...node, room: { ...node.room, ...patch } } : node;
+  return { ...node, a: patchLeaf(node.a, id, patch), b: patchLeaf(node.b, id, patch) };
+}
+function removeLeaf(node: Node, id: string): Node {
+  if (node.kind === "leaf") return node;
+  if (node.a.kind === "leaf" && node.a.id === id) return node.b;
+  if (node.b.kind === "leaf" && node.b.id === id) return node.a;
+  return { ...node, a: removeLeaf(node.a, id), b: removeLeaf(node.b, id) };
 }
 
-type Mode = "rooms" | "shell";
+// split handles (draggable walls)
+type Handle = { id: string; dir: "v" | "h"; x: number; y: number; len: number; rect: MRect };
+function collectSplits(node: Node, rect: MRect, out: Handle[]): void {
+  if (node.kind !== "split") return;
+  if (node.dir === "v") {
+    const xm = rect.x + rect.w * node.pos;
+    out.push({ id: node.id, dir: "v", x: xm, y: rect.y, len: rect.h, rect });
+    collectSplits(node.a, { x: rect.x, y: rect.y, w: rect.w * node.pos, h: rect.h }, out);
+    collectSplits(node.b, { x: xm, y: rect.y, w: rect.w - rect.w * node.pos, h: rect.h }, out);
+  } else {
+    const ym = rect.y + rect.h * node.pos;
+    out.push({ id: node.id, dir: "h", x: rect.x, y: ym, len: rect.w, rect });
+    collectSplits(node.a, { x: rect.x, y: rect.y, w: rect.w, h: rect.h * node.pos }, out);
+    collectSplits(node.b, { x: rect.x, y: rect.y + rect.h * node.pos, w: rect.w, h: rect.h - rect.h * node.pos }, out);
+  }
+}
 
-export function FloorplanEditor({
-  plan,
-  onPlanChange,
-}: {
-  plan: FloorPlan;
-  onPlanChange: (p: FloorPlan) => void;
-}) {
-  const [mode, setMode] = useState<Mode>("rooms");
-  const [selRoom, setSelRoom] = useState<string | null>(null);
-  const [selRegion, setSelRegion] = useState<number | null>(null);
-  const trRef = useRef<Konva.Transformer>(null);
-  const roomNodes = useRef<Map<string, Konva.Rect>>(new Map());
-  const regionNodes = useRef<Map<number, Konva.Rect>>(new Map());
-  const nextId = useRef(1);
+export function FloorplanEditor({ plan, onPlanChange }: { plan: FloorPlan; onPlanChange: (p: FloorPlan) => void }) {
+  const [selLeaf, setSelLeaf] = useState<string | null>(null);
+  const [selDoor, setSelDoor] = useState<string | null>(null);
 
   const b = useMemo(() => planBounds(plan), [plan]);
-  const pad = 1.3;
+  const placed = useMemo(() => leafRects(plan.root, plan.footprint), [plan]);
+  const placedMap = useMemo(() => new Map(placed.map((p) => [p.id, p] as const)), [placed]);
+  const handles = useMemo(() => { const h: Handle[] = []; collectSplits(plan.root, plan.footprint, h); return h; }, [plan]);
+
+  const pad = 1.4;
   const stageW = Math.round((b.w + pad * 2) * SCALE);
   const stageH = Math.round((b.h + pad * 2) * SCALE);
   const ox = (-b.minX + pad) * SCALE;
@@ -61,224 +80,189 @@ export function FloorplanEditor({
   const X = (x: number) => ox + x * SCALE;
   const Y = (y: number) => oy + y * SCALE;
 
-  const selected = plan.rooms.find((r) => r.id === selRoom) ?? null;
+  const selectedRoom = placed.find((p) => p.id === selLeaf && p.room)?.room ?? null;
+  const selectedDoor = plan.doors.find((d) => d.id === selDoor) ?? null;
 
-  useEffect(() => {
-    const tr = trRef.current;
-    if (!tr) return;
-    let node: Konva.Rect | undefined | null = null;
-    if (mode === "rooms" && selRoom) node = roomNodes.current.get(selRoom);
-    if (mode === "shell" && selRegion != null) node = regionNodes.current.get(selRegion);
-    tr.nodes(node ? [node] : []);
-    tr.getLayer()?.batchDraw();
-  }, [mode, selRoom, selRegion, plan]);
+  const update = (root: Node) => onPlanChange({ ...plan, root });
+  const setDoors = (doors: Door[]) => onPlanChange({ ...plan, doors });
 
-  const patchRoom = (id: string, patch: Partial<Room>) =>
-    onPlanChange({ ...plan, rooms: plan.rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+  function splitRoom(dir: "v" | "h") {
+    if (!selLeaf) return;
+    const leaf = placed.find((p) => p.id === selLeaf);
+    if (!leaf?.room) return;
+    const nl: Leaf = { kind: "leaf", id: uid("r"), room: { type: "yatak", label: ROOM_LABELS.yatak } };
+    const orig: Leaf = { kind: "leaf", id: selLeaf, room: leaf.room };
+    update(replaceLeaf(plan.root, selLeaf, { kind: "split", id: uid("s"), dir, pos: 0.5, a: orig, b: nl }));
+  }
+  function deleteRoom() {
+    if (!selLeaf) return;
+    onPlanChange({ ...plan, root: removeLeaf(plan.root, selLeaf), doors: plan.doors.filter((d) => d.a !== selLeaf && d.b !== selLeaf) });
+    setSelLeaf(null);
+  }
+  function addDoor() {
+    if (!selLeaf) return;
+    const rr = placedMap.get(selLeaf)!.rect;
+    let best: { id: string; len: number } | null = null;
+    for (const p of placed) {
+      if (p.id === selLeaf || !p.room) continue;
+      const seg = sharedWall(rr, p.rect);
+      if (seg && seg.len >= 0.9 && (!best || seg.len > best.len)) best = { id: p.id, len: seg.len };
+    }
+    if (best) setDoors([...plan.doors, { id: uid("d"), a: selLeaf, b: best.id, offset: 0.5, width: 0.9, swing: 1, kind: "interior" }]);
+  }
 
-  const deleteRoom = (id: string) => {
-    roomNodes.current.delete(id);
-    onPlanChange({ ...plan, rooms: plan.rooms.filter((r) => r.id !== id) });
-    setSelRoom(null);
-  };
-
-  const addRoom = () => {
-    const id = `new-${nextId.current++}`;
-    onPlanChange({
-      ...plan,
-      rooms: [...plan.rooms, {
-        id, type: "yatak", label: ROOM_LABELS.yatak,
-        x: snap(b.minX + b.w / 2 - 1.5), y: snap(b.minY + b.h / 2 - 1.5), w: 3, h: 3,
-      }],
-    });
-    setMode("rooms");
-    setSelRoom(id);
-  };
-
-  const patchRegion = (i: number, r: MRect) => {
-    const regions = plan.regions.map((rg, idx) => (idx === i ? r : rg));
-    onPlanChange({ ...plan, regions, footprint: footprintOf(regions) });
-  };
-
-  // Grid.
-  const gridLines: ReactNode[] = [];
-  for (let gx = Math.floor(b.minX); gx <= Math.ceil(b.maxX); gx++)
-    gridLines.push(<Line key={`gx${gx}`} points={[X(gx), Y(b.minY), X(gx), Y(b.maxY)]} stroke="#e4ddcf" strokeWidth={1} />);
-  for (let gy = Math.floor(b.minY); gy <= Math.ceil(b.maxY); gy++)
-    gridLines.push(<Line key={`gy${gy}`} points={[X(b.minX), Y(gy), X(b.maxX), Y(gy)]} stroke="#e4ddcf" strokeWidth={1} />);
-
-  // Doors (derived, non-interactive).
-  const doorShapes: ReactNode[] = [];
-  deriveDoors(plan).forEach((d, i) => {
-    const w = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
-    const tipX = d.x1 + d.nx * w;
-    const tipY = d.y1 + d.ny * w;
-    const sweep = d.nx * (d.y2 - d.y1) - d.ny * (d.x2 - d.x1) > 0 ? 1 : 0;
-    const col = d.kind === "entry" ? "#1f4a44" : "#6c6557";
-    doorShapes.push(
-      <Line key={`dc${i}`} points={[X(d.x1), Y(d.y1), X(d.x2), Y(d.y2)]} stroke="#faf7f0" strokeWidth={d.kind === "entry" ? 7 : 6} listening={false} />,
-      <Line key={`dl${i}`} points={[X(d.x1), Y(d.y1), X(tipX), Y(tipY)]} stroke={col} strokeWidth={d.kind === "entry" ? 2 : 1.3} listening={false} />,
-      <Path key={`da${i}`} data={`M ${X(tipX)} ${Y(tipY)} A ${w * SCALE} ${w * SCALE} 0 0 ${sweep} ${X(d.x2)} ${Y(d.y2)}`} stroke={col} strokeWidth={1} opacity={0.55} listening={false} />,
-    );
-  });
+  // grid
+  const grid: ReactNode[] = [];
+  for (let gx = Math.floor(b.minX); gx <= Math.ceil(b.maxX); gx++) grid.push(<Line key={`gx${gx}`} points={[X(gx), Y(b.minY), X(gx), Y(b.maxY)]} stroke="#e4ddcf" strokeWidth={1} />);
+  for (let gy = Math.floor(b.minY); gy <= Math.ceil(b.maxY); gy++) grid.push(<Line key={`gy${gy}`} points={[X(b.minX), Y(gy), X(b.maxX), Y(gy)]} stroke="#e4ddcf" strokeWidth={1} />);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row">
-      <div className="flex flex-col gap-3">
-        <div className="inline-flex self-start rounded-lg border border-border bg-card p-0.5 text-sm">
-          {(["rooms", "shell"] as Mode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => { setMode(m); setSelRoom(null); setSelRegion(null); }}
-              className={`rounded-md px-3 py-1.5 transition ${mode === m ? "bg-accent text-background" : "text-muted hover:text-accent"}`}
-            >
-              {m === "rooms" ? "Odalar" : "Dış hat"}
-            </button>
-          ))}
-        </div>
+      <div className="overflow-auto rounded-2xl border border-border bg-[#faf7f0]">
+        <Stage width={stageW} height={stageH} onMouseDown={(e) => { if (e.target === e.target.getStage()) { setSelLeaf(null); setSelDoor(null); } }}>
+          <Layer listening={false}>{grid}</Layer>
 
-        <div className="overflow-auto rounded-2xl border border-border bg-[#faf7f0]">
-          <Stage
-            width={stageW}
-            height={stageH}
-            onMouseDown={(e) => { if (e.target === e.target.getStage()) { setSelRoom(null); setSelRegion(null); } }}
-          >
-            <Layer listening={false}>{gridLines}</Layer>
-
-            {/* Rooms */}
-            <Layer listening={mode === "rooms"}>
-              {plan.rooms.map((r) => {
-                const area = (r.w * r.h).toFixed(1).replace(".", ",");
-                const showName = r.w * SCALE > 60 && r.h * SCALE > 40;
-                const fill = r.type === "balkon" ? "#f2efe6" : isCirculation(r.type) ? CIRC : ZONE_FILL[ROOM_ZONE[r.type]];
-                return (
-                  <Group key={r.id}>
-                    <Rect
-                      ref={(node) => { if (node) roomNodes.current.set(r.id, node); }}
-                      x={X(r.x)} y={Y(r.y)} width={r.w * SCALE} height={r.h * SCALE}
-                      fill={fill}
-                      stroke={r.id === selRoom ? "#1f4a44" : "#4a453a"}
-                      strokeWidth={r.id === selRoom ? 2.5 : 1.6}
-                      dash={r.type === "balkon" ? [6, 4] : undefined}
-                      draggable={mode === "rooms"}
-                      onClick={() => setSelRoom(r.id)}
-                      onTap={() => setSelRoom(r.id)}
-                      onDragEnd={(e) => {
-                        const nx = snap((e.target.x() - ox) / SCALE);
-                        const ny = snap((e.target.y() - oy) / SCALE);
-                        e.target.x(X(nx)); e.target.y(Y(ny));
-                        patchRoom(r.id, { x: nx, y: ny });
-                      }}
-                      onTransformEnd={(e) => {
-                        const node = e.target as Konva.Rect;
-                        const nw = Math.max(GRID, snap((node.width() * node.scaleX()) / SCALE));
-                        const nh = Math.max(GRID, snap((node.height() * node.scaleY()) / SCALE));
-                        const nx = snap((node.x() - ox) / SCALE);
-                        const ny = snap((node.y() - oy) / SCALE);
-                        node.scaleX(1); node.scaleY(1);
-                        patchRoom(r.id, { x: nx, y: ny, w: nw, h: nh });
-                      }}
-                    />
-                    <Text
-                      x={X(r.x)} y={Y(r.y) + (r.h * SCALE) / 2 - (showName ? 15 : 6)} width={r.w * SCALE}
-                      align="center" listening={false}
-                      text={showName ? `${r.label}\n${area} m²` : `${area} m²`}
-                      fontSize={showName ? 12 : 10} fontStyle={showName ? "600" : "normal"}
-                      fill={showName ? "#1f1d18" : "#6c6557"} lineHeight={1.35}
-                    />
-                  </Group>
-                );
-              })}
-            </Layer>
-
-            {/* Envelope (regions) */}
-            <Layer listening={mode === "shell"}>
-              {plan.regions.map((rg, i) => (
+          {/* Rooms + balconies */}
+          <Layer>
+            {placed.filter((p) => p.room).map((p) => {
+              const t = p.room!.type;
+              const fill = isCirculation(t) ? CIRC : ZONE_FILL[ROOM_ZONE[t]];
+              return (
                 <Rect
-                  key={`rg${i}`}
-                  ref={(node) => { if (node) regionNodes.current.set(i, node); }}
-                  x={X(rg.x)} y={Y(rg.y)} width={rg.w * SCALE} height={rg.h * SCALE}
-                  stroke={mode === "shell" && selRegion === i ? "#1f4a44" : "#2a2720"}
-                  strokeWidth={4.5}
-                  dash={mode === "shell" ? [10, 6] : undefined}
-                  draggable={mode === "shell"}
-                  onClick={() => setSelRegion(i)}
-                  onTap={() => setSelRegion(i)}
-                  onDragEnd={(e) => {
-                    const nx = snap((e.target.x() - ox) / SCALE);
-                    const ny = snap((e.target.y() - oy) / SCALE);
-                    e.target.x(X(nx)); e.target.y(Y(ny));
-                    patchRegion(i, { ...rg, x: nx, y: ny });
+                  key={p.id}
+                  x={X(p.rect.x)} y={Y(p.rect.y)} width={p.rect.w * SCALE} height={p.rect.h * SCALE}
+                  fill={fill} stroke={p.id === selLeaf ? "#1f4a44" : "#4a453a"} strokeWidth={p.id === selLeaf ? 2.5 : 1.6}
+                  onClick={() => { setSelLeaf(p.id); setSelDoor(null); }} onTap={() => { setSelLeaf(p.id); setSelDoor(null); }}
+                />
+              );
+            })}
+            {placed.filter((p) => p.room).map((p) => {
+              const area = (p.rect.w * p.rect.h).toFixed(1).replace(".", ",");
+              const showName = p.rect.w * SCALE > 60 && p.rect.h * SCALE > 40;
+              return (
+                <Text key={`t${p.id}`} listening={false} x={X(p.rect.x)} y={Y(p.rect.y) + (p.rect.h * SCALE) / 2 - (showName ? 15 : 6)} width={p.rect.w * SCALE}
+                  align="center" text={showName ? `${p.room!.label}\n${area} m²` : `${area} m²`} fontSize={showName ? 12 : 10}
+                  fontStyle={showName ? "600" : "normal"} fill={showName ? "#1f1d18" : "#6c6557"} lineHeight={1.35} />
+              );
+            })}
+            {plan.balconies.map((bl) => (
+              <Rect key={bl.id} x={X(bl.rect.x)} y={Y(bl.rect.y)} width={bl.rect.w * SCALE} height={bl.rect.h * SCALE} fill="#f2efe6" stroke="#4a453a" strokeWidth={1.2} dash={[6, 4]} listening={false} />
+            ))}
+          </Layer>
+
+          {/* Footprint outline */}
+          <Layer listening={false}>
+            <Rect x={X(plan.footprint.x)} y={Y(plan.footprint.y)} width={plan.footprint.w * SCALE} height={plan.footprint.h * SCALE} stroke="#2a2720" strokeWidth={4.5} />
+          </Layer>
+
+          {/* Doors */}
+          <Layer>
+            {plan.doors.map((d) => {
+              const g = doorGeom(d, placedMap, plan.balconies);
+              if (!g) return null;
+              const w = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
+              const tipX = g.x1 + g.nx * w, tipY = g.y1 + g.ny * w;
+              const sweep = g.nx * (g.y2 - g.y1) - g.ny * (g.x2 - g.x1) > 0 ? 1 : 0;
+              const sel = d.id === selDoor;
+              const col = sel ? "#c2410c" : d.kind === "entry" ? "#1f4a44" : "#6c6557";
+              return (
+                <Fragment key={d.id}>
+                  <Line points={[X(g.x1), Y(g.y1), X(g.x2), Y(g.y2)]} stroke="#faf7f0" strokeWidth={d.kind === "entry" ? 7 : 6} listening={false} />
+                  <Line points={[X(g.x1), Y(g.y1), X(tipX), Y(tipY)]} stroke={col} strokeWidth={d.kind === "entry" ? 2 : 1.4} listening={false} />
+                  <Path data={`M ${X(tipX)} ${Y(tipY)} A ${w * SCALE} ${w * SCALE} 0 0 ${sweep} ${X(g.x2)} ${Y(g.y2)}`} stroke={col} strokeWidth={1} opacity={0.6} listening={false} />
+                  <Line points={[X(g.x1), Y(g.y1), X(g.x2), Y(g.y2)]} stroke="#c2410c" strokeWidth={12} opacity={0.001} onClick={() => { setSelDoor(d.id); setSelLeaf(null); }} onTap={() => { setSelDoor(d.id); setSelLeaf(null); }} />
+                </Fragment>
+              );
+            })}
+          </Layer>
+
+          {/* Wall handles (drag to move a wall) */}
+          <Layer>
+            {handles.map((h) => {
+              const vertical = h.dir === "v";
+              return (
+                <Rect
+                  key={h.id}
+                  x={X(h.x) - (vertical ? 4 : 0)} y={Y(h.y) - (vertical ? 0 : 4)}
+                  width={vertical ? 8 : h.len * SCALE} height={vertical ? h.len * SCALE : 8}
+                  fill="#1f4a44" opacity={0.0} draggable
+                  onMouseEnter={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = vertical ? "ew-resize" : "ns-resize"; }}
+                  onMouseLeave={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = "default"; }}
+                  dragBoundFunc={(pos) => {
+                    if (vertical) {
+                      const min = X(h.rect.x + MIN_ROOM), max = X(h.rect.x + h.rect.w - MIN_ROOM);
+                      return { x: Math.max(min, Math.min(max, pos.x)), y: Y(h.y) };
+                    }
+                    const min = Y(h.rect.y + MIN_ROOM), max = Y(h.rect.y + h.rect.h - MIN_ROOM);
+                    return { x: X(h.x), y: Math.max(min, Math.min(max, pos.y)) };
                   }}
-                  onTransformEnd={(e) => {
-                    const node = e.target as Konva.Rect;
-                    const nw = Math.max(1, snap((node.width() * node.scaleX()) / SCALE));
-                    const nh = Math.max(1, snap((node.height() * node.scaleY()) / SCALE));
-                    const nx = snap((node.x() - ox) / SCALE);
-                    const ny = snap((node.y() - oy) / SCALE);
-                    node.scaleX(1); node.scaleY(1);
-                    patchRegion(i, { x: nx, y: ny, w: nw, h: nh });
+                  onDragMove={(e) => {
+                    const node = e.target;
+                    if (vertical) {
+                      const nx = snap((node.x() + 4 - ox) / SCALE);
+                      update(setPos(plan.root, h.id, (nx - h.rect.x) / h.rect.w));
+                    } else {
+                      const ny = snap((node.y() + 4 - oy) / SCALE);
+                      update(setPos(plan.root, h.id, (ny - h.rect.y) / h.rect.h));
+                    }
                   }}
                 />
-              ))}
-            </Layer>
-
-            {/* Doors */}
-            <Layer listening={false}>{doorShapes}</Layer>
-
-            <Layer>
-              <Transformer
-                ref={trRef}
-                rotateEnabled={false} keepRatio={false} flipEnabled={false} anchorSize={9}
-                borderStroke="#1f4a44" anchorStroke="#1f4a44"
-                boundBoxFunc={(oldB, newB) => (newB.width < GRID * SCALE || newB.height < GRID * SCALE ? oldB : newB)}
-              />
-            </Layer>
-          </Stage>
-        </div>
+              );
+            })}
+            {/* Envelope resize: right + bottom edges */}
+            <Rect x={X(plan.footprint.x + plan.footprint.w) - 4} y={Y(plan.footprint.y)} width={8} height={plan.footprint.h * SCALE} fill="#2a2720" opacity={0.001} draggable
+              onMouseEnter={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = "ew-resize"; }}
+              onMouseLeave={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = "default"; }}
+              dragBoundFunc={(pos) => ({ x: Math.max(X(plan.footprint.x + 3), pos.x), y: Y(plan.footprint.y) })}
+              onDragMove={(e) => { const nw = snap((e.target.x() + 4 - ox) / SCALE - plan.footprint.x); onPlanChange({ ...plan, footprint: { ...plan.footprint, w: Math.max(3, nw) } }); }} />
+            <Rect x={X(plan.footprint.x)} y={Y(plan.footprint.y + plan.footprint.h) - 4} width={plan.footprint.w * SCALE} height={8} fill="#2a2720" opacity={0.001} draggable
+              onMouseEnter={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = "ns-resize"; }}
+              onMouseLeave={(e) => { const st = e.target.getStage(); if (st) st.container().style.cursor = "default"; }}
+              dragBoundFunc={(pos) => ({ x: X(plan.footprint.x), y: Math.max(Y(plan.footprint.y + 3), pos.y) })}
+              onDragMove={(e) => { const nh = snap((e.target.y() + 4 - oy) / SCALE - plan.footprint.y); onPlanChange({ ...plan, footprint: { ...plan.footprint, h: Math.max(3, nh) } }); }} />
+          </Layer>
+        </Stage>
       </div>
 
       {/* Side panel */}
       <div className="flex w-full shrink-0 flex-col gap-3 lg:w-64">
-        {mode === "rooms" ? (
-          <>
-            <button type="button" onClick={addRoom} className="rounded-lg border border-accent px-3 py-2 text-sm font-medium text-accent transition hover:bg-accent/5">
-              + Oda ekle
-            </button>
-            {selected ? (
-              <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-                <p className="text-sm font-medium">Seçili oda</p>
-                <label className="flex flex-col gap-1 text-xs text-muted">
-                  Ad
-                  <input value={selected.label} onChange={(e) => patchRoom(selected.id, { label: e.target.value })}
-                    className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none" />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-muted">
-                  Tür
-                  <select value={selected.type} onChange={(e) => { const type = e.target.value as RoomType; patchRoom(selected.id, { type, label: ROOM_LABELS[type] }); }}
-                    className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none">
-                    {TYPE_OPTIONS.map((t) => <option key={t} value={t}>{ROOM_LABELS[t]}</option>)}
-                  </select>
-                </label>
-                <div className="flex items-center justify-between text-xs text-muted">
-                  <span>Alan</span>
-                  <span className="text-foreground">{(selected.w * selected.h).toFixed(1).replace(".", ",")} m²</span>
-                </div>
-                <button type="button" onClick={() => deleteRoom(selected.id)}
-                  className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs text-rose-600 transition hover:bg-rose-500/10">
-                  Odayı sil
-                </button>
-              </div>
-            ) : (
-              <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted">
-                Odayı seç, köşelerden boyutlandır, sürükleyerek taşı (25 cm ızgara). Kapılar ve koridor otomatik güncellenir.
-              </p>
-            )}
-          </>
+        {selectedRoom ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+            <p className="text-sm font-medium">Seçili oda</p>
+            <label className="flex flex-col gap-1 text-xs text-muted">Ad
+              <input value={selectedRoom.label} onChange={(e) => update(patchLeaf(plan.root, selLeaf!, { label: e.target.value }))}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">Tür
+              <select value={selectedRoom.type} onChange={(e) => { const type = e.target.value as RoomType; update(patchLeaf(plan.root, selLeaf!, { type, label: ROOM_LABELS[type] })); }}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:border-accent focus:outline-none">
+                {TYPE_OPTIONS.map((t) => <option key={t} value={t}>{ROOM_LABELS[t]}</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => splitRoom("v")} className="rounded-lg border border-border px-2 py-1.5 text-xs transition hover:border-accent">Dikey böl</button>
+              <button type="button" onClick={() => splitRoom("h")} className="rounded-lg border border-border px-2 py-1.5 text-xs transition hover:border-accent">Yatay böl</button>
+            </div>
+            <button type="button" onClick={addDoor} className="rounded-lg border border-accent px-3 py-1.5 text-xs text-accent transition hover:bg-accent/5">+ Kapı ekle</button>
+            <button type="button" onClick={deleteRoom} className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs text-rose-600 transition hover:bg-rose-500/10">Odayı sil (komşuyla birleştir)</button>
+          </div>
+        ) : selectedDoor ? (
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+            <p className="text-sm font-medium">Seçili kapı</p>
+            <button type="button" onClick={() => setDoors(plan.doors.map((d) => d.id === selDoor ? { ...d, swing: (d.swing * -1) as 1 | -1 } : d))}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs transition hover:border-accent">Yönü çevir</button>
+            <label className="flex flex-col gap-1 text-xs text-muted">Konum
+              <input type="range" min={0.1} max={0.9} step={0.05} value={selectedDoor.offset}
+                onChange={(e) => setDoors(plan.doors.map((d) => d.id === selDoor ? { ...d, offset: +e.target.value } : d))} />
+            </label>
+            <button type="button" onClick={() => { setDoors(plan.doors.filter((d) => d.id !== selDoor)); setSelDoor(null); }}
+              className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs text-rose-600 transition hover:bg-rose-500/10">Kapıyı sil</button>
+          </div>
         ) : (
           <p className="rounded-xl border border-dashed border-border p-4 text-xs text-muted">
-            <b className="text-foreground">Dış hat modu.</b> Binanın dış sınırını seç, köşelerden boyutlandır ya da sürükle — L’nin kollarını, genel ölçüleri buradan değiştir. Odalar sabit kalır; sonra Odalar moduna geçip yerleşimi düzelt.
+            <b className="text-foreground">Duvarı sürükle</b> → iki oda birlikte değişir, arada boşluk olmaz.
+            Odaya tıkla → adını/türünü değiştir, böl, kapı ekle. Kapıya tıkla → yönünü çevir, konumunu kaydır.
+            Sağ/alt kenardan dış hattı boyutlandır.
           </p>
         )}
       </div>

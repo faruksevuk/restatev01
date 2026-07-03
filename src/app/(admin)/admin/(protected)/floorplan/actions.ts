@@ -5,7 +5,7 @@ import { sql } from "@/lib/neon/db";
 import { requireAdmin } from "@/lib/auth/guard";
 import { uploadObject, publicUrl } from "@/lib/s3/client";
 import { renderFloorPlanSVG } from "@/lib/floorplan/svg";
-import type { FloorPlan } from "@/lib/floorplan/types";
+import type { FloorPlan } from "@/lib/floorplan/model";
 
 export async function saveFloorplan(listingId: string, plan: FloorPlan) {
   await requireAdmin();
