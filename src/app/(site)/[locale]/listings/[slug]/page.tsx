@@ -264,9 +264,11 @@ export default async function ListingDetail({
               {listing.splat_status === "ready" && listing.splat_url ? (
                 <TourLauncher
                   url={listing.splat_url}
+                  poster={listing.cover_image}
                   title={t("detail.tour")}
                   cta={t("detail.viewTour")}
                   sample={t("detail.tourSample")}
+                  dragLabel={t("detail.tourDrag")}
                   loadingLabel={t("detail.tourLoading")}
                   errorLabel={t("detail.tourError")}
                 />
