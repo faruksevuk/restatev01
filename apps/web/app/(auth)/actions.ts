@@ -89,6 +89,24 @@ export async function signUp(
   };
 }
 
+/**
+ * One-click demo sign-in — bypasses typing credentials by logging in as a
+ * fixed demo agent. This is a REAL authenticated session (RLS + per-agent
+ * scoping still apply), not an auth bypass. Credentials default to the seeded
+ * demo agent but can be pointed at a throwaway account via env.
+ * ⚠️ Publicly exposed: anyone can enter this account. Fine for a demo build;
+ * remove the button (or gate on NODE_ENV) before real customer data lands.
+ */
+export async function signInDemo() {
+  const email = process.env.DEMO_AGENT_EMAIL ?? "agent-a@test.emlak";
+  const password = process.env.DEMO_AGENT_PASSWORD ?? "test12345";
+
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // redirect() throws to perform the navigation, so keep it out of any try/catch.
+  redirect(error ? "/login?demo=error" : "/dashboard");
+}
+
 export async function signOut() {
   const supabase = await createServerSupabase();
   await supabase.auth.signOut();
