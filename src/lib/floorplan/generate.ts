@@ -1,4 +1,3 @@
-import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
 import { buildFootprint } from "./templates";
 import {
   ROOM_LABELS,
@@ -11,26 +10,28 @@ import {
   type Zone,
 } from "./types";
 
-type RoomSpec = { type: RoomType; label: string; weight: number; zone: Zone };
+const CORR = 1.35; // corridor / antre depth (m)
+const ANTRE = 1.6; // entry vestibule length (m)
 
-// Parse "3+1" → { bedrooms: 3, salons: 1 }.
+type Spec = { type: RoomType; label: string; weight: number; zone: Zone };
+type Placed = Omit<Room, "id">;
+
 function parseRoomType(rt: string): { bedrooms: number; salons: number } {
   const m = rt.match(/(\d+)\s*\+\s*(\d+)/);
   if (!m) return { bedrooms: 2, salons: 1 };
   return { bedrooms: Math.max(0, +m[1]), salons: Math.max(1, +m[2]) };
 }
 
-// Turn the wizard inputs into an ordered list of rooms with relative weights
-// (area is decided later by the treemap filling each region).
-function roomProgram(input: FloorPlanInput): RoomSpec[] {
+// Program = the habitable rooms. Circulation (antre + koridor) is created by the
+// layout, not listed here — that's what guarantees every plan has a corridor.
+function roomProgram(input: FloorPlanInput): Spec[] {
   const { bedrooms, salons } = parseRoomType(input.roomType);
-  const specs: RoomSpec[] = [];
+  const specs: Spec[] = [];
   const add = (type: RoomType, weight: number) =>
     specs.push({ type, label: ROOM_LABELS[type], weight, zone: ROOM_ZONE[type] });
 
   for (let i = 0; i < salons; i++) add("salon", 1.9);
 
-  // Kitchen: open/american kitchens are smaller and sit in the social zone.
   const openKitchen = input.kitchen !== "closed";
   specs.push({
     type: "mutfak",
@@ -52,69 +53,132 @@ function roomProgram(input: FloorPlanInput): RoomSpec[] {
   } else {
     for (let i = 0; i < baths; i++) add("banyo", 0.5);
   }
-
-  add("antre", 0.55);
-  if (specs.length > 7) add("koridor", 0.55);
-
   return specs;
 }
 
-// Lay a group of rooms into a rectangular region with a squarified treemap.
-function layoutRegion(region: Rect, group: RoomSpec[]): Room[] {
-  if (group.length === 0) return [];
-  type Node = { children?: Node[]; spec?: RoomSpec };
-  const root = hierarchy<Node>({ children: group.map((spec) => ({ spec })) })
-    .sum((d) => (d.spec ? d.spec.weight : 0))
-    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+// Lay rooms in a landscape rectangle (w ≥ h): salon (+ open kitchen) fills the
+// far end; an entry antre + double-loaded corridor runs from the near end with
+// the remaining rooms in the top and bottom bands (every room touches both an
+// exterior wall and the corridor).
+function layoutLandscape(w: number, h: number, specs: Spec[], input: FloorPlanInput): Placed[] {
+  const out: Placed[] = [];
+  const push = (type: RoomType, x: number, y: number, ww: number, hh: number, label?: string) =>
+    out.push({ type, label: label ?? ROOM_LABELS[type], x, y, w: ww, h: hh });
 
-  const layout = treemap<Node>()
-    .tile(treemapSquarify)
-    .size([region.w, region.h])
-    .paddingInner(0)
-    .round(false);
-  const laidOut = layout(root);
+  const total = specs.reduce((a, s) => a + s.weight, 0) || 1;
+  const salon = specs.find((s) => s.type === "salon");
+  const mutfak = specs.find((s) => s.type === "mutfak");
+  const openKitchen = input.kitchen !== "closed";
 
-  return laidOut.leaves().map((leaf) => {
-    const spec = leaf.data.spec as RoomSpec;
-    return {
-      id: "",
-      type: spec.type,
-      label: spec.label,
-      x: region.x + leaf.x0,
-      y: region.y + leaf.y0,
-      w: leaf.x1 - leaf.x0,
-      h: leaf.y1 - leaf.y0,
-    };
+  const dayWeight = (salon?.weight ?? 0) + (openKitchen && mutfak ? mutfak.weight : 0);
+  const salonZoneW = Math.min(w * 0.52, Math.max(3.4, w * Math.min(0.5, Math.max(0.3, dayWeight / total))));
+  const nightX1 = Math.max(2.4, w - salonZoneW);
+
+  const dt = Math.max(1.5, (h - CORR) / 2); // band depth
+  const corrY = dt;
+  const bandBottomY = dt + CORR;
+  const bandBottomH = Math.max(1.2, h - bandBottomY);
+
+  // Salon zone (far end), with an open kitchen occupying its near-bottom corner.
+  if (openKitchen && mutfak) {
+    const kH = Math.min(h * 0.5, Math.max(2.4, h * 0.42));
+    push("salon", nightX1, 0, salonZoneW, h - kH, salon?.label);
+    push("mutfak", nightX1, h - kH, salonZoneW, kH, mutfak.label);
+  } else {
+    push("salon", nightX1, 0, salonZoneW, h, salon?.label);
+  }
+
+  // Entry antre + corridor spine.
+  push("antre", 0, corrY, ANTRE, CORR);
+  const corridorW = Math.max(0.2, nightX1 - ANTRE);
+  push("koridor", ANTRE, corrY, corridorW, CORR);
+
+  // Night rooms → top & bottom bands, balanced by weight.
+  const night = specs.filter((s) => s.type !== "salon" && !(openKitchen && s.type === "mutfak"));
+  const rows = [
+    { specs: [] as Spec[], wsum: 0, y: 0, h: dt },
+    { specs: [] as Spec[], wsum: 0, y: bandBottomY, h: bandBottomH },
+  ];
+  for (const s of [...night].sort((a, b) => b.weight - a.weight)) {
+    const row = rows[0].wsum <= rows[1].wsum ? rows[0] : rows[1];
+    row.specs.push(s);
+    row.wsum += s.weight;
+  }
+  for (const row of rows) {
+    if (!row.specs.length) continue;
+    let x = 0;
+    row.specs.forEach((s, i) => {
+      const ww = i === row.specs.length - 1 ? nightX1 - x : (s.weight / row.wsum) * nightX1;
+      push(s.type, x, row.y, ww, row.h, s.label);
+      x += ww;
+    });
+  }
+  return out;
+}
+
+// Transpose to portrait when the rectangle is taller than wide.
+function layoutRect(rect: Rect, specs: Spec[], input: FloorPlanInput): Placed[] {
+  const landscape = rect.w >= rect.h;
+  const w = landscape ? rect.w : rect.h;
+  const h = landscape ? rect.h : rect.w;
+  const local = layoutLandscape(w, h, specs, input);
+  return local.map((r) =>
+    landscape
+      ? { ...r, x: rect.x + r.x, y: rect.y + r.y }
+      : { ...r, x: rect.x + r.y, y: rect.y + r.x, w: r.h, h: r.w },
+  );
+}
+
+// L-shape arm: bedrooms tiled to fill the arm; a short corridor along the edge
+// shared with the body keeps them on the circulation network.
+function layoutArm(arm: Rect, specs: Spec[]): Placed[] {
+  const out: Placed[] = [];
+  if (!specs.length) return out;
+  const along = arm.w >= arm.h; // tile bedrooms along the longer side
+  const corr = Math.min(1.2, (along ? arm.h : arm.w) * 0.25);
+  // corridor strip along the bottom (body-facing) edge
+  out.push({ type: "koridor", label: ROOM_LABELS.koridor, x: arm.x, y: arm.y + arm.h - corr, w: arm.w, h: corr });
+  const roomsArea = { x: arm.x, y: arm.y, w: arm.w, h: arm.h - corr };
+  const total = specs.reduce((a, s) => a + s.weight, 0) || 1;
+  let cursor = along ? roomsArea.x : roomsArea.y;
+  specs.forEach((s, i) => {
+    const frac = s.weight / total;
+    if (along) {
+      const ww = i === specs.length - 1 ? roomsArea.x + roomsArea.w - cursor : frac * roomsArea.w;
+      out.push({ type: s.type, label: s.label, x: cursor, y: roomsArea.y, w: ww, h: roomsArea.h });
+      cursor += ww;
+    } else {
+      const hh = i === specs.length - 1 ? roomsArea.y + roomsArea.h - cursor : frac * roomsArea.h;
+      out.push({ type: s.type, label: s.label, x: roomsArea.x, y: cursor, w: roomsArea.w, h: hh });
+      cursor += hh;
+    }
   });
+  return out;
 }
 
 export function generateFloorPlan(input: FloorPlanInput): FloorPlan {
   const fp = buildFootprint(input.template, input.netM2);
   const specs = roomProgram(input);
 
-  let rooms: Room[] = [];
+  let placed: Placed[];
   if (fp.regions.length <= 1) {
-    rooms = layoutRegion(fp.regions[0], specs);
+    placed = layoutRect(fp.regions[0], specs, input);
   } else {
-    // L-shape: private cluster → arm region, everything else → body region.
     const arm = fp.regions[fp.privateRegion];
     const body = fp.regions[fp.privateRegion === 0 ? 1 : 0];
-    const priv = specs.filter((s) => s.zone === "private");
-    const rest = specs.filter((s) => s.zone !== "private");
-    // Guard: never leave a region empty.
-    const armGroup = priv.length ? priv : rest.splice(0, 1);
-    rooms = [...layoutRegion(arm, armGroup), ...layoutRegion(body, rest)];
+    const privateSpecs = specs.filter((s) => s.zone === "private");
+    const bodySpecs = specs.filter((s) => s.zone !== "private");
+    placed = [...layoutRect(body, bodySpecs, input), ...layoutArm(arm, privateSpecs.length ? privateSpecs : bodySpecs.slice(0, 1))];
   }
 
-  // Balconies: attached rectangles just outside the footprint's bottom edge.
+  // Balconies: attached outside the footprint's bottom edge.
   if (input.balconies > 0) {
     const fpr = fp.footprint;
     const depth = 1.4;
     const gap = 0.15;
     const each = Math.min(3.2, (fpr.w - gap * (input.balconies + 1)) / input.balconies);
     for (let i = 0; i < input.balconies; i++) {
-      rooms.push({
-        id: "",
+      placed.push({
         type: "balkon",
         label: ROOM_LABELS.balkon,
         x: fpr.x + gap + i * (each + gap),
@@ -125,10 +189,7 @@ export function generateFloorPlan(input: FloorPlanInput): FloorPlan {
     }
   }
 
-  // Stable, unique ids by index.
-  rooms.forEach((r, i) => {
-    r.id = `room-${i}`;
-  });
+  const rooms: Room[] = placed.map((r, i) => ({ ...r, id: `room-${i}` }));
 
   return {
     version: 1,

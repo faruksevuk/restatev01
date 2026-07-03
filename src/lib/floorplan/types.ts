@@ -42,6 +42,16 @@ export type FloorPlanInput = {
   balconies: number;
 };
 
+export type Door = {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number; // the opening segment (metres)
+  nx: number;
+  ny: number; // unit normal pointing into the room the leaf swings toward
+  kind: "entry" | "interior";
+};
+
 export type FloorPlan = {
   version: 1;
   input: FloorPlanInput;
@@ -50,6 +60,9 @@ export type FloorPlan = {
   exteriorEdges: Facade[];
   rooms: Room[];
 };
+
+export const CIRCULATION: RoomType[] = ["antre", "koridor"];
+export const isCirculation = (t: RoomType) => t === "antre" || t === "koridor";
 
 export const ROOM_LABELS: Record<RoomType, string> = {
   salon: "Salon",

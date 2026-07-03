@@ -1,6 +1,8 @@
-import { ZONE_FILL, ROOM_ZONE, type FloorPlan, type Rect } from "./types";
+import { ZONE_FILL, ROOM_ZONE, isCirculation, type FloorPlan, type Rect } from "./types";
+import { deriveDoors } from "./doors";
 
 const PAPER = "#faf7f0";
+const CIRC = "#efeadf"; // circulation (antre + corridor)
 const WALL = "#2a2720";
 const INNER = "#4a453a";
 const INK = "#1f1d18";
@@ -61,9 +63,9 @@ export function renderFloorPlanSVG(plan: FloorPlan, scale = 46): string {
     );
   }
 
-  // Rooms: zone-tinted fill + interior walls.
+  // Rooms: zone-tinted fill (circulation gets its own neutral) + interior walls.
   for (const r of plan.rooms.filter((r) => r.type !== "balkon")) {
-    const fill = ZONE_FILL[ROOM_ZONE[r.type]];
+    const fill = isCirculation(r.type) ? CIRC : ZONE_FILL[ROOM_ZONE[r.type]];
     parts.push(
       `<rect x="${px(r.x)}" y="${py(r.y)}" width="${s(r.w)}" height="${s(r.h)}" fill="${fill}" stroke="${INNER}" stroke-width="1.6"/>`,
     );
@@ -109,6 +111,25 @@ export function renderFloorPlanSVG(plan: FloorPlan, scale = 46): string {
       const hw = half(r.w);
       win(cx - hw, r.y + r.h, cx + hw, r.y + r.h);
     }
+  }
+
+  // Doors (derived from adjacency): cut the opening + draw the leaf & swing arc.
+  for (const d of deriveDoors(plan)) {
+    const w = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+    const entry = d.kind === "entry";
+    parts.push(
+      `<line x1="${px(d.x1)}" y1="${py(d.y1)}" x2="${px(d.x2)}" y2="${py(d.y2)}" stroke="${PAPER}" stroke-width="${entry ? 7 : 6}"/>`,
+    );
+    const tipX = d.x1 + d.nx * w;
+    const tipY = d.y1 + d.ny * w;
+    const sweep = d.nx * (d.y2 - d.y1) - d.ny * (d.x2 - d.x1) > 0 ? 1 : 0;
+    const col = entry ? ACCENT : MUTED;
+    parts.push(
+      `<line x1="${px(d.x1)}" y1="${py(d.y1)}" x2="${px(tipX)}" y2="${py(tipY)}" stroke="${col}" stroke-width="${entry ? 2 : 1.3}"/>`,
+    );
+    parts.push(
+      `<path d="M ${px(tipX)} ${py(tipY)} A ${s(w)} ${s(w)} 0 0 ${sweep} ${px(d.x2)} ${py(d.y2)}" fill="none" stroke="${col}" stroke-width="1" stroke-opacity="0.55"/>`,
+    );
   }
 
   // Room labels: name + area (name hidden when the room is tiny).
