@@ -31,7 +31,7 @@ export function StaticMap({ lat, lng }: { lat: number; lng: number }) {
       attributionControl: { compact: true },
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    new maplibregl.Marker({ color: "#84d626" }).setLngLat([lng, lat]).addTo(m);
+    new maplibregl.Marker({ color: "#d4af37" }).setLngLat([lng, lat]).addTo(m);
     map.current = m;
     return () => {
       m.remove();

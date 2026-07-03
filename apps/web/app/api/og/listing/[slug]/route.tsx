@@ -44,7 +44,7 @@ export async function GET(
           height: "100%",
           position: "relative",
           fontFamily: "Inter",
-          backgroundColor: "#0d1108",
+          backgroundColor: "#0c0d10",
         }}
       >
         {cover ? (
@@ -62,7 +62,7 @@ export async function GET(
               position: "absolute",
               inset: 0,
               display: "flex",
-              backgroundImage: `linear-gradient(135deg, ${brand} 0%, #0d1108 70%)`,
+              backgroundImage: `linear-gradient(135deg, ${brand} 0%, #0c0d10 70%)`,
             }}
           />
         )}

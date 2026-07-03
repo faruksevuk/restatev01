@@ -127,7 +127,7 @@ export default async function AgentProfilePage({
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 22%, white) 0%, var(--color-surface) 70%)",
+                  "linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 26%, var(--color-base)) 0%, var(--color-surface) 72%)",
               }}
             />
           )}

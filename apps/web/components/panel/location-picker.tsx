@@ -65,7 +65,7 @@ export function LocationPicker({
   function placeMarker(la: number, ln: number) {
     if (!map.current) return;
     if (!marker.current) {
-      marker.current = new maplibregl.Marker({ color: "#84d626" })
+      marker.current = new maplibregl.Marker({ color: "#d4af37" })
         .setLngLat([ln, la])
         .addTo(map.current);
     } else {

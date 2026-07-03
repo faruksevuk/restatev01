@@ -43,7 +43,7 @@ export async function GET(
           flexDirection: "column",
           width: "100%",
           height: "100%",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#0c0d10",
           fontFamily: "Inter",
         }}
       >
@@ -86,16 +86,16 @@ export async function GET(
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "column", maxWidth: 800 }}>
-              <div style={{ fontSize: 64, fontWeight: 700, color: "#10130c", lineHeight: 1.05 }}>
+              <div style={{ fontSize: 64, fontWeight: 700, color: "#f4f2ea", lineHeight: 1.05 }}>
                 {agent.full_name || "Danışman"}
               </div>
               {agent.agency_name ? (
-                <div style={{ fontSize: 32, color: "#5a5f52", marginTop: 6 }}>
+                <div style={{ fontSize: 32, color: "#a6a89f", marginTop: 6 }}>
                   {agent.agency_name}
                 </div>
               ) : null}
               {agent.tagline ? (
-                <div style={{ fontSize: 30, color: "#5a5f52", marginTop: 10 }}>
+                <div style={{ fontSize: 30, color: "#a6a89f", marginTop: 10 }}>
                   {agent.tagline}
                 </div>
               ) : null}
@@ -110,9 +110,9 @@ export async function GET(
                   style={{
                     display: "flex",
                     fontSize: 26,
-                    color: "#10130c",
-                    backgroundColor: "#f4f5ef",
-                    border: "1px solid #e6e7de",
+                    color: "#f4f2ea",
+                    backgroundColor: "#1c1f26",
+                    border: "1px solid #2a2e37",
                     borderRadius: 999,
                     padding: "10px 22px",
                   }}
@@ -149,11 +149,11 @@ export async function GET(
                 e
               </div>
               <div style={{ display: "flex", gap: 8, fontSize: 30, fontWeight: 700 }}>
-                <span style={{ color: "#10130c" }}>emlak</span>
+                <span style={{ color: "#f4f2ea" }}>emlak</span>
                 <span style={{ color: brand }}>3B</span>
               </div>
             </div>
-            <div style={{ fontSize: 26, color: "#8b9081" }}>gayrimenkul danışmanı</div>
+            <div style={{ fontSize: 26, color: "#6d7069" }}>gayrimenkul danışmanı</div>
           </div>
         </div>
       </div>

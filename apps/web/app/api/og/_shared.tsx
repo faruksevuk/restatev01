@@ -40,16 +40,16 @@ export function safeImg(url: string | null | undefined): string | null {
   return url && STORAGE_PUBLIC.test(url) ? url : null;
 }
 
-const LIME = "#84d626";
+const GOLD = "#d4af37";
 export function brandOf(color: string | null | undefined): string {
-  return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : LIME;
+  return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : GOLD;
 }
 export function readableOn(hex: string): string {
   const m = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
-  if (!m) return "#16210a";
+  if (!m) return "#141109";
   const n = parseInt(m[1], 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 150 ? "#16210a" : "#ffffff";
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 150 ? "#141109" : "#ffffff";
 }

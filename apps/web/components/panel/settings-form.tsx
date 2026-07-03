@@ -38,7 +38,7 @@ const EMPTY: Agent = {
   cert_myk: false, cert_yetki: false,
 };
 
-const DEFAULT_BRAND_COLOR = "#9fe870";
+const DEFAULT_BRAND_COLOR = "#d4af37";
 
 /** Picks a readable text color for the live brand-color button preview. */
 function readableTextColor(hex: string): string {

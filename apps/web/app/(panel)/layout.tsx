@@ -40,8 +40,8 @@ export default async function PanelLayout({
       />
       <SidebarInset>
         <PanelTopbar />
-        <main className="min-w-0 px-5 py-6 sm:px-8 lg:py-10">
-          <div className="mx-auto w-full max-w-5xl">{children}</div>
+        <main className="min-w-0 px-4 py-5 sm:px-6 lg:py-6">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </SidebarInset>
     </SidebarProvider>

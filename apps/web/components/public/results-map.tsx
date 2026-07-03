@@ -47,7 +47,7 @@ export function ResultsMap({ points }: { points: Point[] }) {
         el.href = `/p/${p.slug}`;
         el.title = p.title;
         el.style.cssText =
-          "display:block;width:18px;height:18px;border-radius:50%;background:#84d626;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer";
+          "display:block;width:18px;height:18px;border-radius:50%;background:#d4af37;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer";
         // Build the popup via DOM (textContent) — never interpolate the
         // agent-controlled title into raw HTML (XSS).
         const link = document.createElement("a");
