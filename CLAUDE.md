@@ -61,14 +61,21 @@ through-the-rooms free-look experience.
 - **Design is tokenized.** Colors/spacing/motion come from CSS variables defined
   in `apps/web/app/globals.css` (`@theme` block — Tailwind v4, there is **no**
   `tailwind.config`). Use semantic classes (`bg-surface`, `text-ink`,
-  `text-accent`, `bg-lime-100`…), never hardcoded hex. Current theme: light &
-  bold "WISE/Stripe" — electric-lime accent (`--color-accent: #84d626`, so
-  `--color-on-accent` is DARK ink), **Space Grotesk** (display) + Inter (body),
-  Framer Motion via the `motion` package (`motion/react`). Token *names* are
-  stable, so changing values re-skins the whole app.
+  `text-accent`, `bg-lime-100`…), never hardcoded hex. Current theme: **dark &
+  premium** — charcoal base (`--color-base: #0c0d10`) + **gold accent**
+  (`--color-accent: #d4af37`, so `--color-on-accent` is near-black `#1a160c`),
+  off-white ink `#f4f2ea`. The `lime-*` scale is inverted by lightness (so
+  `bg-lime-100 text-lime-700` = dark-gold chip + bright-gold text). **Space
+  Grotesk** (display) + Inter (body), Framer Motion via the `motion` package
+  (`motion/react`). shadcn semantic vars are `@theme inline` aliases of these
+  tokens — do NOT move them to a plain `@theme` block (breaks per-agent
+  brandTheme). Token *names* are stable, so changing values re-skins the whole
+  app. The homepage `/` is a **direct-access redirect** (logged-in → /dashboard,
+  else → /login) — there is no marketing landing; `/search` + `/p/[slug]` stay
+  public for buyers.
 - Motion helpers live in `apps/web/components/motion/*` and `apps/web/lib/motion.ts`
-  (`Reveal`, `StaggerGroup`/`RevealItem`, `CountUp`, `MagneticButton`,
-  `SiteHeader`, `GradientHero`). Every wrapper guards `useReducedMotion()`.
+  (`Reveal`, `StaggerGroup`/`RevealItem`, `CountUp`, `MagneticButton`).
+  Every wrapper guards `useReducedMotion()`.
   **Server Components can't pass function props to these Client Components** —
   pass serializable props only (this caused a real runtime error once).
 
