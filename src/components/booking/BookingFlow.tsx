@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import {
   APPOINTMENT_TYPES,
   availableSlots,
@@ -21,6 +22,7 @@ const field =
 
 export function BookingFlow({ busy, dates, listings }: Props) {
   const t = useTranslations("booking");
+  const tf = useTranslations("form");
   const locale = useLocale();
   const [type, setType] = useState<AppointmentType | null>(null);
   const [date, setDate] = useState<string | null>(null);
@@ -221,6 +223,19 @@ export function BookingFlow({ busy, dates, listings }: Props) {
             )}
             {state.error === "server" && (
               <p className="text-sm text-rose-600">{t("errServer")}</p>
+            )}
+
+            <label className="flex items-start gap-2 text-xs text-muted">
+              <input type="checkbox" name="consent" className="mt-0.5" />
+              <span>
+                {tf("consent")}{" "}
+                <Link href="/privacy" className="text-accent underline">
+                  {tf("privacyLink")}
+                </Link>
+              </span>
+            </label>
+            {state.fieldErrors?.consent && (
+              <p className="text-xs text-rose-600">{tf("consentRequired")}</p>
             )}
 
             <div className="flex items-center gap-4">

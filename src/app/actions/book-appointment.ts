@@ -17,6 +17,7 @@ const schema = z
     message: z.string().trim().max(2000).optional(),
     listingId: z.union([z.string().uuid(), z.literal("")]).optional(),
     locale: z.string().max(8).optional(),
+    consent: z.literal("on"),
   })
   .refine((d) => Boolean(d.email) || Boolean(d.phone), {
     path: ["email"],
@@ -47,6 +48,7 @@ export async function bookAppointment(
     message: String(formData.get("message") ?? ""),
     listingId: String(formData.get("listingId") ?? ""),
     locale: String(formData.get("locale") ?? ""),
+    consent: formData.get("consent") === "on" ? "on" : "",
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -98,7 +100,7 @@ export async function bookAppointment(
       listingId: d.listingId || "",
       locale: d.locale || "",
       preferredDate: d.date,
-      consent: "on",
+      consent: d.consent,
     }).catch(() => {});
 
     return { ok: true, at: { date: d.date, time: d.time } };
