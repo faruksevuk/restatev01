@@ -43,3 +43,6 @@ next-env.d.ts
 # local s3rver data
 .s3rver/
 .gstack/
+
+# vercel project links (local only — never commit)
+.vercel.oldapp/
