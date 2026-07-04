@@ -151,15 +151,23 @@ can't faithfully show a specific property and would violate the honest-media pri
 
 ## 8. Tech stack (locked summary — detail in BUILD-PLAN.md)
 
+> **Stack update (2026-07): combined onto Supabase.** Data and object storage are now both **Supabase** (Postgres via the porsager `postgres` driver + Supabase Storage, service-role). Admin auth stays the placeholder jose cookie. The 3D viewer is **PlayCanvas gsplat**, not Spark.
+
 - **App:** Next.js 16 (App Router, `proxy.ts`), TypeScript, Tailwind v4, next-intl 4 (RTL-first),
   Motion + Lenis.
-- **Data/Auth:** **Neon** (serverless Postgres) + **Neon Auth** (magic-link admin login; OAuth
-  available) + Postgres **RLS** via `auth.uid()`.
-- **Object storage:** code against the **S3 API** (AWS SDK v3). **MinIO locally** now; provider chosen at
-  deploy and swapped via env only (Supabase Storage / Vercel Blob / Cloudflare R2).
+- **Data/Auth:** **Supabase Postgres** via the porsager `postgres` driver (`prepare:false`,
+  `search_path 'mehmetvefa,public'`; runtime `DATABASE_URL` = Supabase pooler; migrations via
+  `scripts/migrate.mjs`/`pg` over `DATABASE_URL_UNPOOLED`) + a **placeholder jose admin login**
+  (httpOnly cookie, `ADMIN_*` env — must be hardened before public launch). RLS policies exist, but the
+  runtime connection is privileged and bypasses them, so enforcement is app-code. _(Was Neon +
+  Neon Auth + JWT-RLS.)_
+- **Object storage:** **Supabase Storage** (native REST, authenticated with `SUPABASE_SERVICE_ROLE_KEY`;
+  bucket `STORAGE_BUCKET`, default `mehmetvefa-media`). _(Was S3 API via AWS SDK v3 with MinIO/s3rver
+  locally.)_
 - **Maps:** **MapLibre GL** + **mapcn** (2D neighborhood map + flyover container; our own tiles, not
   CARTO). The 3D flyover orbit is bespoke.
-- **3D tours:** **Spark** (3DGS), captured via Scaniverse / Luma.
+- **3D tours:** **PlayCanvas gsplat** viewer (viewer-only for a pre-made splat), captured via
+  Scaniverse / Luma. _(Was Spark on three.js.)_
 - **Hosting/email:** Vercel + Resend — set up at the deploy milestone.
 
 ---
