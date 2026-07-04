@@ -2,6 +2,7 @@
   "name": "mehmetvefa",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.15.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -25,6 +26,7 @@
     "next": "16.2.9",
     "next-intl": "4.13.0",
     "playcanvas": "^2.20.4",
+    "postgres": "^3.4.9",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-konva": "^19.2.5",

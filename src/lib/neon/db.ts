@@ -1,8 +1,15 @@
 import "server-only";
-import { neon } from "@neondatabase/serverless";
+import postgres from "postgres";
 import { env } from "@/lib/env";
 
-// HTTP-based Neon client over the POOLED connection — ideal for serverless /
-// Server Components / Server Actions. Usage: const rows = await sql`SELECT ...`.
-// Migrations use the UNPOOLED string via scripts/migrate.mjs (pg), not this.
-export const sql = neon(env.DATABASE_URL);
+// Standard Postgres driver (porsager) — exposes the same `sql`...`` tagged-
+// template API the app used with the Neon driver, but speaks to ANY Postgres,
+// including our Supabase project via its IPv4 pooler. `prepare:false` keeps it
+// compatible with Supabase's transaction pooler (Vercel-safe); `search_path`
+// pins every connection to the isolated `mehmetvefa` schema.
+// Migrations still run via scripts/migrate.mjs (pg), not this.
+export const sql = postgres(env.DATABASE_URL, {
+  prepare: false,
+  connection: { search_path: "mehmetvefa,public" },
+  ssl: { rejectUnauthorized: false },
+});
