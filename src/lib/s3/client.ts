@@ -1,28 +1,19 @@
 import "server-only";
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-} from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/lib/env";
 
-// Provider-agnostic S3 client. Points at whatever S3_* env describes —
-// s3rver locally, R2 / Supabase Storage / Vercel Blob in production.
-// No provider SDK is imported, so swapping providers is an env-only change.
-export const s3 = new S3Client({
-  region: env.S3_REGION,
-  endpoint: env.S3_ENDPOINT,
-  forcePathStyle: env.S3_FORCE_PATH_STYLE === "true",
-  credentials: {
-    accessKeyId: env.S3_ACCESS_KEY_ID,
-    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-  },
-});
+// Object storage adapter — Supabase Storage native REST API, authenticated with
+// the service-role key (server-only). Keeps the same tiny surface the app used
+// with the S3 client (`uploadObject` + `publicUrl`), so no call sites change.
+// (Was the provider-agnostic AWS S3 SDK; swapped to Supabase Storage so we can
+// reuse the service-role key we already hold instead of separate S3 keys. To
+// move to R2 later, restore the S3-SDK version — an env-only concern there.)
+
+const BASE = env.SUPABASE_URL.replace(/\/$/, "");
+const BUCKET = env.STORAGE_BUCKET;
+const clean = (key: string) => key.replace(/^\/+/, "");
 
 export function publicUrl(key: string): string {
-  const base = env.S3_PUBLIC_BASE_URL.replace(/\/$/, "");
-  return `${base}/${key.replace(/^\//, "")}`;
+  return `${BASE}/storage/v1/object/public/${BUCKET}/${clean(key)}`;
 }
 
 export async function uploadObject(
@@ -30,37 +21,26 @@ export async function uploadObject(
   body: Buffer | Uint8Array | string,
   contentType: string,
 ): Promise<string> {
-  await s3.send(
-    new PutObjectCommand({
-      Bucket: env.S3_BUCKET,
-      Key: key,
-      Body: body,
-      ContentType: contentType,
-    }),
-  );
-  return publicUrl(key);
-}
-
-export function presignedPutUrl(
-  key: string,
-  contentType: string,
-  expiresIn = 60,
-): Promise<string> {
-  return getSignedUrl(
-    s3,
-    new PutObjectCommand({
-      Bucket: env.S3_BUCKET,
-      Key: key,
-      ContentType: contentType,
-    }),
-    { expiresIn },
-  );
-}
-
-export function presignedGetUrl(key: string, expiresIn = 300): Promise<string> {
-  return getSignedUrl(
-    s3,
-    new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
-    { expiresIn },
-  );
+  const k = clean(key);
+  const bytes: Uint8Array =
+    typeof body === "string"
+      ? new TextEncoder().encode(body)
+      : body instanceof Buffer
+        ? new Uint8Array(body)
+        : body;
+  const res = await fetch(`${BASE}/storage/v1/object/${BUCKET}/${k}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": contentType,
+      "x-upsert": "true",
+    },
+    // Node's fetch accepts a byte array at runtime; the DOM `BodyInit` type is
+    // stricter (rejects Uint8Array<ArrayBufferLike>), so cast past it.
+    body: bytes as unknown as BodyInit,
+  });
+  if (!res.ok) {
+    throw new Error(`storage upload failed (${res.status}): ${await res.text()}`);
+  }
+  return publicUrl(k);
 }
