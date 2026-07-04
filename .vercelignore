@@ -1,0 +1,12 @@
+node_modules
+.next
+.turbo
+.s3rver
+.gstack
+.vercel.oldapp
+.env
+.env.*
+_*.mjs
+/apps
+/tests
+/packages
