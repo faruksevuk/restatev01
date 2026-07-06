@@ -1,34 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
-import { FloorplanWizard } from "./FloorplanWizard";
-import { saveFloorplan } from "@/app/(admin)/admin/(protected)/floorplan/actions";
-import type { FloorPlan } from "@/lib/floorplan/model";
-
-const FloorplanEditor = dynamic(
-  () => import("./FloorplanEditor.client").then((m) => m.FloorplanEditor),
-  { ssr: false, loading: () => <p className="text-sm text-muted">Editör yükleniyor…</p> },
-);
+import { useRef, useState } from "react";
+import { StudioEditor } from "./StudioEditor.client";
+import { saveStudioPlan } from "@/app/(admin)/admin/(protected)/floorplan/actions";
+import { defaultTemplate, type StudioObj } from "@/lib/floorplan/studio";
 
 export function FloorplanTool({
   listings,
 }: {
   listings: { id: string; title: string }[];
 }) {
-  const [plan, setPlan] = useState<FloorPlan | null>(null);
+  const objsRef = useRef<StudioObj[]>(defaultTemplate());
   const [listingId, setListingId] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!plan || !listingId) return;
+    if (!listingId) return;
     setSaving(true);
     setSaved(null);
     setError(null);
     try {
-      const res = await saveFloorplan(listingId, plan);
+      const res = await saveStudioPlan(listingId, { version: 3, objs: objsRef.current });
       if (res.ok) setSaved(res.url);
       else setError("Kaydedilemedi.");
     } catch {
@@ -38,22 +32,9 @@ export function FloorplanTool({
     }
   }
 
-  if (!plan) return <FloorplanWizard onGenerate={setPlan} />;
-
   return (
     <div className="flex flex-col gap-5">
-      <button
-        type="button"
-        onClick={() => {
-          setPlan(null);
-          setSaved(null);
-        }}
-        className="self-start text-sm text-muted transition hover:text-accent"
-      >
-        ← Yeni plan
-      </button>
-
-      <FloorplanEditor plan={plan} onPlanChange={setPlan} />
+      <StudioEditor onChange={(o) => { objsRef.current = o; }} />
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
         <span className="text-sm font-medium">İlana kaydet:</span>
